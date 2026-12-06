@@ -812,6 +812,9 @@ export const en = {
             history: {
                 title: "Smart Practice",
                 subtitle: "Browse generated variants by notebook, knowledge point, difficulty and attempt status; repeat a question without generating it again.",
+                quickReviewDesc: "Review due mistakes on a spaced schedule.",
+                quickExamsDesc: "Generate printable papers from your mistakes.",
+                quickBanksDesc: "Browse shared banks and add questions to your notebooks.",
                 notebook: "Notebook",
                 allNotebooks: "All notebooks",
                 tag: "Knowledge point",

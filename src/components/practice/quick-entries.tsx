@@ -16,9 +16,9 @@ interface QuickEntry {
 export function PracticeQuickEntries() {
     const { t } = useLanguage();
     const entries: QuickEntry[] = [
-        { href: "/review", icon: CalendarCheck, label: t.nav.review, description: t.review.desc },
-        { href: "/exams", icon: FileText, label: t.nav.exams, description: t.exam.subtitle },
-        { href: "/banks", icon: LibraryBig, label: t.nav.banks, description: t.banks.subtitle || "" },
+        { href: "/review", icon: CalendarCheck, label: t.nav.review, description: t.practice.history?.quickReviewDesc || t.review.desc },
+        { href: "/exams", icon: FileText, label: t.nav.exams, description: t.practice.history?.quickExamsDesc || t.exam.subtitle },
+        { href: "/banks", icon: LibraryBig, label: t.nav.banks, description: t.practice.history?.quickBanksDesc || t.banks.subtitle || "" },
     ];
 
     return (
@@ -34,7 +34,7 @@ export function PracticeQuickEntries() {
                     </span>
                     <span className="min-w-0">
                         <span className="block text-sm font-medium">{entry.label}</span>
-                        <span className="block truncate text-xs text-muted-foreground">{entry.description}</span>
+                        <span className="block text-xs text-muted-foreground break-words">{entry.description}</span>
                     </span>
                 </Link>
             ))}

@@ -812,6 +812,9 @@ export const zh = {
             history: {
                 title: "智能练习",
                 subtitle: "查看已生成的变式题，按错题本、知识点、难度与作答状态筛选；同一道题可重复作答，无需重新出题。",
+                quickReviewDesc: "按间隔复习到期错题，做对进入下一轮。",
+                quickExamsDesc: "从错题随机抽题，生成可打印试卷。",
+                quickBanksDesc: "浏览共享题库，可加入自己的错题本。",
                 notebook: "错题本",
                 allNotebooks: "全部错题本",
                 tag: "知识点",

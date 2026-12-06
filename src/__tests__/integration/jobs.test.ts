@@ -96,6 +96,9 @@ describe('AsyncJob 执行与生命周期', () => {
         expect(retried?.status).toBe('queued');
         expect(retried?.attempts).toBe(1);
         expect(await retryJob(otherUser.id, job.id)).toBeNull();
+
+        await database.asyncJob.update({ where: { id: job.id }, data: { status: 'failed', attempts: 3 } });
+        expect(await retryJob(user.id, job.id)).toBeNull();
     });
 
     it('取消运行中任务、标记已读，跨用户不可操作', async () => {

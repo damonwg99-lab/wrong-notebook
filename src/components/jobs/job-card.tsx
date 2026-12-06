@@ -64,7 +64,7 @@ export function JobCard({ job, actionLabel, onAction, onRetry, onDismiss }: JobC
                     {job.status === "failed" && job.entityId && job.link && (
                         <Button asChild size="sm" variant="outline"><Link href={job.link}>{t.jobs.open}</Link></Button>
                     )}
-                    {job.status === "failed" && onRetry && (
+                    {job.status === "failed" && onRetry && job.attempts < job.maxAttempts && (
                         <Button type="button" size="sm" variant="outline" onClick={() => onRetry(job)}><RefreshCw className="mr-1 h-3.5 w-3.5" />{t.jobs.retry}</Button>
                     )}
                     {onDismiss && (

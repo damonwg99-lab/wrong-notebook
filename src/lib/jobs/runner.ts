@@ -116,6 +116,7 @@ export async function markStaleJobs(userId?: string): Promise<void> {
 export async function retryJob(userId: string, id: string): Promise<AsyncJob | null> {
     const job = await prisma.asyncJob.findFirst({ where: { id, userId } });
     if (!job || !['failed', 'canceled'].includes(job.status)) return null;
+    if (job.attempts >= job.maxAttempts) return null;
     const updated = await prisma.asyncJob.update({
         where: { id },
         data: { status: 'queued', error: null, finishedAt: null, startedAt: null, heartbeatAt: null },

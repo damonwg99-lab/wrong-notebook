@@ -119,15 +119,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                             </span>
                         )}
                         {isAdmin && (
-                            <Link href="/admin" title={t.nav.admin}>
+                            <Link href="/admin" title={t.nav.admin} className="hidden sm:block">
                                 <Button variant="ghost" size="icon" className="rounded-full text-foreground">
                                     <Shield className="h-5 w-5" />
                                     <span className="sr-only">{t.nav.admin}</span>
                                 </Button>
                             </Link>
                         )}
-                        <AppShellHeaderExtension capabilities={capabilities} />
-                        <ThemeToggle />
+                        {/* 手机屏幕窄，次要入口收进设置或桌面端，避免顶栏把页面撑出横向滚动 */}
+                        <div className="hidden md:flex">
+                            <AppShellHeaderExtension capabilities={capabilities} />
+                        </div>
+                        <div className="hidden sm:block">
+                            <ThemeToggle />
+                        </div>
                         <SettingsDialog />
                         <Button
                             variant="ghost"

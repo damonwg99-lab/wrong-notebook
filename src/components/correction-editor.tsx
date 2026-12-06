@@ -214,9 +214,9 @@ export function CorrectionEditor({ initialData, onSave, onSaveAndNext, onCancel,
                 </button>
             </div>
 
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="grid min-w-0 gap-6 lg:grid-cols-2">
                 {/* 左侧：编辑区 */}
-                <div id="correction-edit-pane" className={cn("space-y-6", tabletPane === "preview" && "hidden lg:block")}>
+                <div id="correction-edit-pane" className={cn("min-w-0 space-y-6", tabletPane === "preview" && "hidden lg:block")}>
                     {imagePreview && (
                         <Card>
                             <CardContent className="p-4">
@@ -289,7 +289,7 @@ export function CorrectionEditor({ initialData, onSave, onSaveAndNext, onCancel,
                 </div>
 
                 {/* 右侧：预览区 */}
-                <div id="correction-preview-pane" className={cn(tabletPane === "edit" && "hidden lg:block")}>
+                <div id="correction-preview-pane" className={cn("min-w-0", tabletPane === "edit" && "hidden lg:block")}>
                     <PreviewPanel data={data} figureTools={figureTools?.(data, updateFigure)}>
                         {geogebraEnabled && <GeogebraDraft data={data} onChange={update} />}
                     </PreviewPanel>

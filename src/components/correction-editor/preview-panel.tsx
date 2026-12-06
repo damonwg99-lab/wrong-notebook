@@ -36,7 +36,7 @@ export function PreviewPanel({ data, children, figureTools }: PreviewPanelProps)
     };
 
     return (
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
             <PreviewCard title={t.editor.preview?.question || "Question Preview"}>
                 <MarkdownRenderer content={data.questionText} />
                 <QuestionFigure svg={data.figureSvg} image={data.figureImage} source={data.figureSource} />

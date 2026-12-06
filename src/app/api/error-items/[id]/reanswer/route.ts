@@ -81,7 +81,7 @@ async function handlePost(
 
         const customQuestionTypes = await getActiveCustomQuestionTypes(user.id);
         const result = await runReservedTask(handle, async () =>
-            (await getAIService({ userId: user.id, kind: 'reanswer' })).reanswerQuestion(
+            (await getAIService({ userId: user.id, kind: 'reanswer', sessionKey: `error-item:${id}` })).reanswerQuestion(
                 questionText,
                 language,
                 subject,

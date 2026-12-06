@@ -53,7 +53,7 @@ export async function getAIService(scope: AiCallScope): Promise<AIService> {
     const account = getAiAccountProvider();
     const override = await account.resolveConfig(scope);
     if (override) {
-        const { service, key, provider } = createOverrideService(override);
+        const { service, key, provider } = createOverrideService(override, scope.sessionKey);
         observe(service, account, scope, provider);
         return limitModelConcurrency(service, key);
     }
@@ -62,7 +62,7 @@ export async function getAIService(scope: AiCallScope): Promise<AIService> {
     const text = resolveProviderAssignment(config, 'text');
     // 没有分工也没有备用渠道时直接用默认渠道，与旧行为一致（构造失败立即可见）
     if (vision.primary === text.primary && !vision.fallback && !text.fallback) {
-        const created = createProviderService(vision.primary);
+        const created = createProviderService(vision.primary, scope.sessionKey);
         observe(created.service, account, scope, created.provider);
         return limitModelConcurrency(created.service, created.key);
     }
@@ -81,7 +81,7 @@ function createRoutedService(account: AiAccountProvider, scope: AiCallScope, con
     function channel(providerId: AiProviderId): AIService {
         const cached = channels.get(providerId);
         if (cached) return cached;
-        const created = createProviderService(providerId);
+        const created = createProviderService(providerId, scope.sessionKey);
         observe(created.service, account, scope, created.provider);
         const limited = limitModelConcurrency(created.service, created.key);
         channels.set(providerId, limited);
@@ -146,29 +146,29 @@ function isFallbackError(error: unknown): boolean {
 }
 
 /** 用户单独指定的 OpenAI 兼容配置；并发分组不含 API Key，不同用户共用同一模型的名额 */
-function createOverrideService(override: AiProviderOverride): ChannelService {
+function createOverrideService(override: AiProviderOverride, sessionKey?: string): ChannelService {
     const { provider, baseUrl, apiKey, model } = override;
     return {
-        service: new OpenAIProvider({ apiKey, baseUrl, model }),
+        service: new OpenAIProvider({ apiKey, baseUrl, model, sessionKey }),
         key: concurrencyKey(provider, baseUrl, model),
         provider,
     };
 }
 
-function createProviderService(provider: AiProviderId): ChannelService {
+function createProviderService(provider: AiProviderId, sessionKey?: string): ChannelService {
     // Always get fresh config
     const config = getAppConfig();
 
     if (provider === "openai") {
         const activeConfig = getActiveOpenAIConfig();
         logger.info({ activeInstance: activeConfig?.name }, 'Using OpenAI Provider');
-        return { service: new OpenAIProvider(activeConfig), key: concurrencyKey(provider, activeConfig?.baseUrl, activeConfig?.model), provider };
+        return { service: new OpenAIProvider({ ...activeConfig, sessionKey }), key: concurrencyKey(provider, activeConfig?.baseUrl, activeConfig?.model), provider };
     } else if (provider === "azure") {
         logger.info({ deployment: config.azure?.deploymentName }, 'Using Azure OpenAI Provider');
-        return { service: new AzureOpenAIProvider(config.azure), key: concurrencyKey(provider, config.azure?.endpoint, config.azure?.deploymentName), provider };
+        return { service: new AzureOpenAIProvider({ ...config.azure, sessionKey }), key: concurrencyKey(provider, config.azure?.endpoint, config.azure?.deploymentName), provider };
     } else if (provider === "anthropic") {
         logger.info({ model: config.anthropic?.model }, 'Using Anthropic Provider');
-        return { service: new AnthropicProvider(config.anthropic), key: concurrencyKey(provider, config.anthropic?.baseUrl, config.anthropic?.model), provider };
+        return { service: new AnthropicProvider({ ...config.anthropic, sessionKey }), key: concurrencyKey(provider, config.anthropic?.baseUrl, config.anthropic?.model), provider };
     } else if (provider === "minimax-code") {
         logger.info({ model: config.minimaxCode?.model }, 'Using MiniMax Code OAuth Provider');
         return { service: new MiniMaxCodeProvider(config.minimaxCode), key: concurrencyKey(provider, undefined, config.minimaxCode?.model), provider };
@@ -177,11 +177,11 @@ function createProviderService(provider: AiProviderId): ChannelService {
         return { service: new MiniMaxCodeProvider(config.minimaxCodeGlobal, 'global'), key: concurrencyKey(provider, undefined, config.minimaxCodeGlobal?.model), provider };
     } else if (provider === "gemini") {
         logger.info('Using Gemini Provider');
-        return { service: new GeminiProvider(config.gemini), key: concurrencyKey(provider, config.gemini?.baseUrl, config.gemini?.model), provider };
+        return { service: new GeminiProvider({ ...config.gemini, sessionKey }), key: concurrencyKey(provider, config.gemini?.baseUrl, config.gemini?.model), provider };
     } else {
         // 按预设选择兼容协议；未知取值回退到默认的 MiniMax
         const vendor = isVendorProvider(provider) ? provider : 'minimax';
-        const { service, config: vendorConfig } = createVendorProvider(vendor, config[vendor]);
+        const { service, config: vendorConfig } = createVendorProvider(vendor, { ...config[vendor], sessionKey });
         logger.info({ vendor: VENDOR_PRESETS[vendor].name, model: vendorConfig.model }, 'Using vendor provider (OpenAI compatible)');
         return { service, key: concurrencyKey(vendor, vendorConfig.baseUrl, vendorConfig.model), provider: vendor };
     }

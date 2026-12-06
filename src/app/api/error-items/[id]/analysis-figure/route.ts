@@ -58,7 +58,7 @@ async function handlePost(
         }
 
         const updated = await runReservedTask(handle, async () => {
-            const ai = await getAIService({ userId: user.id, kind: 'figure' });
+            const ai = await getAIService({ userId: user.id, kind: 'figure', sessionKey: `error-item:${id}` });
             const figure = await ai.generateAnalysisFigure(item.questionText ?? '', item.analysis ?? '', item.figureSvg);
             return prisma.errorItem.update({
                 where: { id },

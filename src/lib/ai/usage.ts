@@ -15,6 +15,8 @@ export type AiCallKind = AiUsageKind | 'mastery';
 export interface AiCallScope {
     userId: string;
     kind: AiCallKind;
+    /** 会话标识：同一道题/批次的重试复用缓存，不同任务彼此隔离；缺省按账号 */
+    sessionKey?: string;
 }
 
 /** 写入一次补全的用量记录；失败只记日志，不影响业务 */

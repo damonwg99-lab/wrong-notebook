@@ -44,7 +44,7 @@ describe('POST /api/error-items/:id/figure', () => {
         expect(response.status).toBe(200);
         expect(mocks.generateFigureSvg).toHaveBeenCalledWith('QUJD', 'image/png', '如图，求三角形面积');
         // 用量记在发起操作的用户名下
-        expect(getAIService).toHaveBeenCalledWith({ userId: 'user-1', kind: 'figure' });
+        expect(getAIService).toHaveBeenCalledWith({ userId: 'user-1', kind: 'figure', sessionKey: 'error-item:e1' });
         expect(mocks.errorItem.update).toHaveBeenCalledWith(expect.objectContaining({ data: { hasFigure: true, figureSvg: svg, figureSource: 'svg' } }));
         expect(await response.json()).toEqual({ hasFigure: true, figureSvg: svg, figureSource: 'svg' });
     });

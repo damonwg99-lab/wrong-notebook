@@ -28,6 +28,8 @@ export interface QuestionAnalysisInput {
     email: string | null | undefined;
     /** 后台任务登记表中的用户 ID */
     userId: string;
+    /** 会话标识（通常是识别任务 ID），同一任务重试复用缓存 */
+    sessionKey?: string;
     imageBase64: string;
     mimeType?: string;
     language: 'zh' | 'en';
@@ -99,7 +101,7 @@ export async function analyzeQuestionForUser(input: QuestionAnalysisInput): Prom
     }
 
     logger.info({ userGrade, userGradeSemester, subject: subjectChinese, hasReferenceText: !!input.referenceText?.trim() }, 'Calling AI service for image analysis');
-    const aiService = await getAIService({ userId: input.userId, kind: 'analyze' });
+    const aiService = await getAIService({ userId: input.userId, kind: 'analyze', sessionKey: input.sessionKey });
     const customQuestionTypes = await getActiveCustomQuestionTypes(input.userId);
     const analysisResult = await trackBackgroundTask(
         { userId: input.userId, kind: 'analyze', subject: notebookName, link: input.link ?? null },
@@ -140,6 +142,8 @@ export function mapAnalysisError(message: string): string {
 
 export interface QuestionTextAnalysisInput {
     userId: string;
+    /** 会话标识（通常是识别任务 ID），同一任务重试复用缓存 */
+    sessionKey?: string;
     /** 题目原文（含公共材料），作为错题的题干保存 */
     questionText: string;
     language: 'zh' | 'en';
@@ -172,7 +176,7 @@ export async function analyzeQuestionTextForUser(input: QuestionTextAnalysisInpu
     const customQuestionTypes = await getActiveCustomQuestionTypes(input.userId);
     const result = await trackBackgroundTask(
         { userId: input.userId, kind: 'reanswer', subject: notebookName ?? describeQuestion({ questionText: input.questionText }), link: input.link ?? null },
-        async () => (await getAIService({ userId: input.userId, kind: 'reanswer' })).reanswerQuestion(input.questionText, input.language, notebookName, undefined, fixedGrade ?? undefined, candidateTags, { customQuestionTypes }),
+        async () => (await getAIService({ userId: input.userId, kind: 'reanswer', sessionKey: input.sessionKey })).reanswerQuestion(input.questionText, input.language, notebookName, undefined, fixedGrade ?? undefined, candidateTags, { customQuestionTypes }),
     );
     const parsed: ParsedQuestion = {
         questionText: input.questionText,
@@ -194,9 +198,9 @@ export async function analyzeQuestionTextForUser(input: QuestionTextAnalysisInpu
 }
 
 /** 调用 AI 分题（文字按行号，图片附带图片内容），记入后台任务 */
-export async function splitQuestionsForUser(userId: string, input: QuestionSplitInput, link?: string | null): Promise<QuestionSplitResult> {
+export async function splitQuestionsForUser(userId: string, input: QuestionSplitInput, link?: string | null, sessionKey?: string): Promise<QuestionSplitResult> {
     return trackBackgroundTask(
         { userId, kind: 'split', subject: null, link: link ?? null },
-        async () => (await getAIService({ userId, kind: 'split' })).splitQuestions(input),
+        async () => (await getAIService({ userId, kind: 'split', sessionKey })).splitQuestions(input),
     );
 }

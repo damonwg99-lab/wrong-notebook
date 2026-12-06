@@ -88,7 +88,7 @@ async function handlePost(
         }
 
         const updated = await runReservedTask(handle, async () => {
-            const ai = await getAIService({ userId: user.id, kind: 'figure' });
+            const ai = await getAIService({ userId: user.id, kind: 'figure', sessionKey: `import-task:${id}` });
             const figure = await ai.generateFigureSvg(imageBase64, mimeType, source.questionText);
             const saved = await updateImportTaskFigure(user.id, id, {
                 ...figure,

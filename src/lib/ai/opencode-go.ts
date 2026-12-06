@@ -9,9 +9,13 @@ export function isOpenCodeGoBaseUrl(baseUrl: string): boolean {
     }
 }
 
-/** 按端点与凭据生成稳定的会话 ID：同一账号重复调用可复用提示词缓存，不再每次都是新会话 */
-export function openCodeGoSessionId(baseUrl: string, credential: string): string {
-    return createHash("sha256").update(`${baseUrl}\n${credential}`).digest("hex").slice(0, 32);
+/**
+ * 按端点、凭据与会话标识生成稳定 ID：
+ * 有 sessionKey 时不同任务彼此隔离，同一任务的重试复用会话；没有时回退到账号级会话。
+ */
+export function openCodeGoSessionId(baseUrl: string, credential: string, sessionKey?: string): string {
+    const scope = sessionKey?.trim();
+    return createHash("sha256").update(`${baseUrl}\n${credential}${scope ? `\n${scope}` : ""}`).digest("hex").slice(0, 32);
 }
 
 /**

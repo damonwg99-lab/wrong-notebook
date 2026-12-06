@@ -50,7 +50,7 @@ describe('POST /api/error-items/:id/analysis-figure', () => {
         expect(response.status).toBe(200);
         expect(mocks.generateAnalysisFigure).toHaveBeenCalledWith('如图，求三角形面积', '作高 AD，面积为底乘高的一半', null);
         // 用量记在发起操作的用户名下
-        expect(getAIService).toHaveBeenCalledWith({ userId: 'user-1', kind: 'figure' });
+        expect(getAIService).toHaveBeenCalledWith({ userId: 'user-1', kind: 'figure', sessionKey: 'error-item:e1' });
         expect(mocks.errorItem.update).toHaveBeenCalledWith(expect.objectContaining({ data: { analysisFigureSvg: svg } }));
         expect(await response.json()).toEqual({ analysisFigureSvg: svg });
     });

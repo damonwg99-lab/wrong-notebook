@@ -15,6 +15,13 @@ describe('OpenCode Go 会话头', () => {
         expect(openCodeGoSessionId(base, 'sk-b')).not.toBe(first);
     });
 
+    it('同一任务复用会话，不同任务隔离', () => {
+        const base = 'https://opencode.ai/zen/go/v1';
+        const first = openCodeGoSessionId(base, 'sk-a', 'task-1');
+        expect(openCodeGoSessionId(base, 'sk-a', 'task-1')).toBe(first);
+        expect(openCodeGoSessionId(base, 'sk-a', 'task-2')).not.toBe(first);
+    });
+
     it('只对 OpenCode Go 端点附加 x-opencode-session', () => {
         expect(openCodeGoSessionHeaders('https://api.openai.com/v1', 'session')).toEqual({});
         expect(openCodeGoSessionHeaders('https://opencode.ai/zen/go/v1', 'session')).toEqual({ 'x-opencode-session': 'session' });

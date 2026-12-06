@@ -22,7 +22,7 @@ export class OpenAIResponsesProvider extends BaseAIProvider {
 
     private readonly thinkingLevel?: ThinkingLevel;
 
-    constructor({ apiKey, baseUrl, model, thinkingLevel }: ResolvedVendorConfig) {
+    constructor({ apiKey, baseUrl, model, thinkingLevel, sessionKey }: ResolvedVendorConfig) {
         super();
         if (!apiKey) throw new Error('AI_AUTH_ERROR: OPENAI_RESPONSES_API_KEY is required');
         this.configuredModel = model;
@@ -30,7 +30,7 @@ export class OpenAIResponsesProvider extends BaseAIProvider {
         this.client = new OpenAI({
             apiKey,
             baseURL: normalizeHttpBaseUrl(baseUrl),
-            defaultHeaders: openCodeGoSessionHeaders(baseUrl, openCodeGoSessionId(baseUrl, apiKey)),
+            defaultHeaders: openCodeGoSessionHeaders(baseUrl, openCodeGoSessionId(baseUrl, apiKey, sessionKey)),
         });
     }
 

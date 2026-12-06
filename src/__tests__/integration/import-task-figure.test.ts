@@ -72,7 +72,7 @@ describe('POST /api/import-tasks/:id/figure', () => {
         expect(response.status).toBe(200);
         expect(mocks.generateFigureSvg).toHaveBeenCalledWith('QUJD', 'image/png', '求解方程 x + 2 = 5');
         // 用量记在发起操作的用户名下
-        expect(getAIService).toHaveBeenCalledWith({ userId: 'user-1', kind: 'figure' });
+        expect(getAIService).toHaveBeenCalledWith({ userId: 'user-1', kind: 'figure', sessionKey: 'import-task:t1' });
         const update = mocks.importTask.updateMany.mock.calls[0][0];
         expect(update.where).toEqual({ id: 't1', userId: 'user-1', status: 'review' });
         expect(JSON.parse(update.data.result)).toMatchObject({

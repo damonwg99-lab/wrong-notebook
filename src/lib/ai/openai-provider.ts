@@ -68,7 +68,7 @@ export class OpenAIProvider extends BaseAIProvider implements AIService {
         this.apiKey = apiKey;
         this.thinkingLevel = normalizeThinkingLevel(config?.thinkingLevel);
         this.isLongCat = this.baseURL.includes('longcat.chat');
-        this.openCodeSessionId = isOpenCodeGoBaseUrl(this.baseURL) ? openCodeGoSessionId(this.baseURL, this.apiKey) : undefined;
+        this.openCodeSessionId = isOpenCodeGoBaseUrl(this.baseURL) ? openCodeGoSessionId(this.baseURL, this.apiKey, config?.sessionKey) : undefined;
         this.openai = this.createClient(config);
 
         logger.info({

@@ -72,7 +72,7 @@ async function handlePost(
         }
 
         const fixed = await runReservedTask(handle, async () =>
-            (await getAIService({ userId: user.id, kind: 'latex' })).fixLatex(input)
+            (await getAIService({ userId: user.id, kind: 'latex', sessionKey: `error-item:${id}` })).fixLatex(input)
         );
         const updated: Partial<Record<LatexField, string>> = {};
         for (const field of Object.keys(input) as LatexField[]) {

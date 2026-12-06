@@ -14,6 +14,7 @@ export interface AzureConfig {
     apiVersion?: string;     // API 版本
     model?: string;          // 显示用模型名
     thinkingLevel?: ThinkingLevel;
+    sessionKey?: string;
 }
 
 /** Azure 特有的客户端构造参数，随 AIConfig 一起传给 OpenAIProvider 的 createClient */
@@ -53,6 +54,7 @@ export class AzureOpenAIProvider extends OpenAIProvider {
             baseUrl: config.endpoint,
             model: config.model || config.deploymentName,
             thinkingLevel: config.thinkingLevel,
+            sessionKey: config.sessionKey,
             azure: {
                 endpoint: config.endpoint,
                 deployment: config.deploymentName,

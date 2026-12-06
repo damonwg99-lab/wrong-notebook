@@ -222,6 +222,8 @@ export interface VendorConfig {
     apiKey?: string;
     baseUrl?: string;
     model?: string;
+    /** 会话标识：同一任务的重试复用缓存，不同任务隔离 */
+    sessionKey?: string;
     /** 思考等级：按模型列表反馈的能力显示；空表示沿用服务端默认 */
     thinkingLevel?: ThinkingLevel;
 }
@@ -242,7 +244,7 @@ export function hasDefaultApiKey(provider: VendorProviderId): boolean {
 }
 
 /** 渠道配置补齐默认值后的结构；思考等级保持可选 */
-export type ResolvedVendorConfig = Required<Omit<VendorConfig, 'thinkingLevel'>> & Pick<VendorConfig, 'thinkingLevel'>;
+export type ResolvedVendorConfig = Required<Omit<VendorConfig, 'thinkingLevel' | 'sessionKey'>> & Pick<VendorConfig, 'thinkingLevel' | 'sessionKey'>;
 
 /** 未填写的地址和模型使用官方默认值 */
 export function resolveVendorConfig(provider: VendorProviderId, config?: VendorConfig): ResolvedVendorConfig {
@@ -252,5 +254,6 @@ export function resolveVendorConfig(provider: VendorProviderId, config?: VendorC
         baseUrl: config?.baseUrl || preset.baseUrl,
         model: config?.model || preset.model,
         thinkingLevel: config?.thinkingLevel,
+        sessionKey: config?.sessionKey,
     };
 }

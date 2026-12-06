@@ -196,6 +196,8 @@ export interface AIService {
 
 export interface AIConfig {
     apiKey?: string;
+    /** 会话标识：同一任务的重试复用缓存，不同任务隔离 */
+    sessionKey?: string;
     /** 以 Authorization: Bearer 发送的令牌（OAuth 登录的渠道），仅 Anthropic 兼容接口使用 */
     authToken?: string;
     baseUrl?: string;

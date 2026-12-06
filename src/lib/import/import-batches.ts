@@ -337,7 +337,7 @@ async function runSplit(id: string): Promise<void> {
         }
         let draft: BatchDraft;
         try {
-            const result = await splitQuestionsForUser(batch.userId, input, `/import-batches/${id}`);
+            const result = await splitQuestionsForUser(batch.userId, input, `/import-batches/${id}`, `import-batch:${id}`);
             draft = draftFromSplit(result, source);
             // 旧版扫描版单页批次：答案页常被模型标成只有区域、没有文字和题号的“题”；没有可用题时直接删除批次。
             // 多页整份批次不删除：即使全是答案页也保留失败状态，用户可重试或丢弃

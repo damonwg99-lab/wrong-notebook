@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 拍照识别导入任务（服务端持久化）。
  *
  * 上传成功即创建任务并返回编号，识别和入库在服务端后台执行，不依赖发起页面的连接：
@@ -363,6 +363,7 @@ function analyzeTask(task: ImportTask & { user: User }): Promise<ParsedQuestion>
         return analyzeQuestionForUser({
             email: task.user.email,
             userId: task.user.id,
+            sessionKey: `import-task:${task.id}`,
             imageBase64: task.imageData,
             language,
             subjectId: task.subjectId,
@@ -371,12 +372,13 @@ function analyzeTask(task: ImportTask & { user: User }): Promise<ParsedQuestion>
         });
     }
     if (task.inputText) {
-        return analyzeQuestionTextForUser({ userId: task.user.id, questionText: task.inputText, language, subjectId: task.subjectId, link });
+        return analyzeQuestionTextForUser({ userId: task.user.id, sessionKey: `import-task:${task.id}`, questionText: task.inputText, language, subjectId: task.subjectId, link });
     }
     // 无文字且无原图时按图片路径走，由 AI 服务报错（与旧行为一致）
     return analyzeQuestionForUser({
         email: task.user.email,
         userId: task.user.id,
+        sessionKey: `import-task:${task.id}`,
         imageBase64: task.imageData,
         language,
         subjectId: task.subjectId,

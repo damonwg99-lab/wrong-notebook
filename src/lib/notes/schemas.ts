@@ -35,8 +35,7 @@ export const updateNoteSchema = createNoteSchema.partial().refine(
     { message: '至少提供一个字段' },
 );
 
-export const noteListQuerySchema = z.object({
-    q: z.string().trim().max(100).optional(),
+export const noteListQuerySchema = z.object({    q: z.string().trim().max(100).optional(),
     kind: z.enum(NOTE_KINDS).optional(),
     sourceType: z.enum(NOTE_SOURCE_TYPES).optional(),
     subjectKey: z.string().trim().max(30).optional(),
@@ -46,4 +45,11 @@ export const noteListQuerySchema = z.object({
     to: noteDate.optional(),
     page: z.coerce.number().int().min(1).default(1),
     pageSize: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(notePageSize),
+});
+
+export const noteImageUploadSchema = z.object({
+    noteId: z.string().trim().min(1),
+    dataUrl: z.string().min(1).max(20 * 1024 * 1024),
+    inline: z.boolean().default(false),
+    order: z.number().int().min(0).max(9).default(0),
 });

@@ -5,6 +5,8 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { errorItemAccessSelect, resolveErrorItemRole } from '@/lib/notebook-access';
 import { NoteNotFoundError, NoteValidationError } from './errors';
+import { saveNoteImages } from './images';
+import type { NoteImageInput } from './images';
 import { NOTE_KIND_META } from './note-kind';
 import type { NoteKind } from './note-kind';
 import { buildNoteWhere } from './search';
@@ -184,6 +186,7 @@ export async function createNote(
         sourceErrorItemId?: string | null;
         noteDate?: Date;
         tagIds?: string[];
+        images?: NoteImageInput[];
     },
 ): Promise<NoteDetail> {
     const [user, subject, sourceItem, tagIds] = await Promise.all([
@@ -219,6 +222,7 @@ export async function createNote(
             ...(tagIds.length ? { tags: { connect: tagIds.map((id) => ({ id })) } } : {}),
         },
     });
+    if (input.images?.length) await saveNoteImages(userId, note.id, input.images);
     return getNote(userId, note.id);
 }
 
@@ -239,6 +243,7 @@ export async function updateNote(
         sourceErrorItemId?: string | null;
         noteDate?: Date;
         tagIds?: string[];
+        images?: NoteImageInput[];
     },
 ): Promise<NoteDetail> {
     const existing = await prisma.note.findFirst({ where: { id: noteId, userId }, select: { id: true } });
@@ -263,6 +268,7 @@ export async function updateNote(
     if (input.sourceErrorItemId !== undefined) data.sourceErrorItem = sourceItem ? { connect: { id: sourceItem.id } } : { disconnect: true };
     if (tagIds !== null) data.tags = { set: tagIds.map((id) => ({ id })) };
     await prisma.note.update({ where: { id: noteId }, data });
+    if (input.images?.length) await saveNoteImages(userId, noteId, input.images);
     return getNote(userId, noteId);
 }
 

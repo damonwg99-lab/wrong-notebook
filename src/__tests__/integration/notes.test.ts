@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({ database: undefined as PrismaClient | undefine
 vi.mock('@/lib/prisma', () => ({ get prisma() { return mocks.database; } }));
 
 import { NoteNotFoundError, NoteValidationError } from '@/lib/notes/errors';
+import { deleteNoteImage, getNoteImage } from '@/lib/notes/images';
 import {
     createNote,
     deleteNote,
@@ -143,5 +144,37 @@ describe('笔记 service', () => {
         expect(stats.byKind).toEqual([{ kind: 'classroom', count: 1 }]);
         await deleteNote('child', note.id);
         expect(await database.note.count()).toBe(0);
+    });
+
+    it('新建笔记时保存图片并重写正文临时 token，读取校验归属', async () => {
+        await seedUsers();
+        const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+        const note = await createNote('child', 'child', {
+            kind: 'classroom',
+            content: '看图 ![x](note-image-temp:k1)',
+            images: [{ clientKey: 'k1', dataUrl: png, inline: true, order: 0 }],
+        });
+        expect(note.images).toHaveLength(1);
+        expect(note.content).toContain(`note-image:${note.images[0].id}`);
+        expect(note.content).not.toContain('note-image-temp:k1');
+        const image = await getNoteImage('child', note.images[0].id);
+        expect(image?.buffer.byteLength).toBeGreaterThan(0);
+        expect(await getNoteImage('other', note.images[0].id)).toBeNull();
+        await expect(deleteNoteImage('other', note.images[0].id)).rejects.toBeInstanceOf(NoteNotFoundError);
+        await deleteNoteImage('child', note.images[0].id);
+        expect(await database.noteImage.count()).toBe(0);
+    });
+
+    it('图片数量/大小/类型受限', async () => {
+        await seedUsers();
+        const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+        await expect(createNote('child', 'child', {
+            kind: 'handout',
+            images: Array.from({ length: 10 }, (_, index) => ({ clientKey: `k${index}`, dataUrl: png, inline: false, order: index })),
+        })).rejects.toBeInstanceOf(NoteValidationError);
+        await expect(createNote('child', 'child', {
+            kind: 'handout',
+            images: [{ clientKey: 'pdf', dataUrl: 'data:application/pdf;base64,Zm9v', inline: false, order: 0 }],
+        })).rejects.toBeInstanceOf(NoteValidationError);
     });
 });

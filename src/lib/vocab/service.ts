@@ -160,7 +160,7 @@ export async function listWords(
     return { items, total, page: input.page, pageSize: input.pageSize };
 }
 
-async function validateTags(userId: string, tagIds: string[] | undefined): Promise<string[]> {
+export async function validateTags(userId: string, tagIds: string[] | undefined): Promise<string[]> {
     if (!tagIds?.length) return [];
     const unique = [...new Set(tagIds)];
     const rows = await prisma.knowledgeTag.findMany({

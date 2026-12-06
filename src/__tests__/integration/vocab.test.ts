@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({ database: undefined as PrismaClient | undefine
 vi.mock('@/lib/prisma', () => ({ get prisma() { return mocks.database; } }));
 
 import { VocabConflictError, VocabNotFoundError, VocabValidationError } from '@/lib/vocab/errors';
+import { bulkAddWords, extractCandidates, markKnownWord } from '@/lib/vocab/extract';
 import {
     createBook,
     createWord,
@@ -46,6 +47,8 @@ beforeEach(async () => {
     await database.knowledgeTag.deleteMany();
     await database.subject.deleteMany();
     await database.user.deleteMany();
+    await database.dictionaryForm.deleteMany();
+    await database.dictionaryEntry.deleteMany();
 });
 
 afterAll(async () => {
@@ -188,5 +191,67 @@ describe('生词本与单词 service', () => {
         expect(updated.masteredAt).toBeInstanceOf(Date);
         await deleteWord('user-a', word.id);
         expect(await database.vocabWord.findUnique({ where: { id: word.id } })).toBeNull();
+    });
+
+    it('从英语错题与阅读笔记提取候选词，跨用户不可见', async () => {
+        await seedUsers();
+        await database.dictionaryEntry.createMany({
+            data: [
+                { word: 'run', lemma: 'run', translation: 'v. 跑', tags: 'gk', frq: 500, isCore: true },
+                { word: 'quick', lemma: 'quick', translation: 'adj. 快的', tags: 'gk', frq: 600, isCore: true },
+                { word: 'mystery', lemma: 'mystery', translation: 'n. 谜', tags: 'gk', frq: 700, isCore: true },
+            ],
+        });
+        await database.dictionaryForm.createMany({
+            data: [
+                { form: 'running', lemma: 'run', isCore: true },
+                { form: 'quickly', lemma: 'quick', isCore: true },
+            ],
+        });
+        const item = await database.errorItem.create({
+            data: {
+                id: 'item-a',
+                userId: 'user-a',
+                originalImageUrl: 'img',
+                questionText: 'He is running quickly. The mystery box.',
+            },
+        });
+        const book = await createBook('user-a', { name: 'A 的书' });
+        const extracted = await extractCandidates('user-a', { kind: 'errorItem', id: item.id }, { bookId: book.id });
+        expect(extracted.candidates.map((candidate) => candidate.lemma)).toEqual(expect.arrayContaining(['run', 'quick', 'mystery']));
+        const run = extracted.candidates.find((candidate) => candidate.lemma === 'run')!;
+        expect(run).toMatchObject({ surface: 'running', occurrences: 1 });
+        expect(run.sourceText).toContain('running');
+
+        const note = await database.note.create({
+            data: { id: 'note-a', userId: 'user-a', kind: 'reading', title: '阅读', content: 'A mystery story about running.' },
+        });
+        const fromNote = await extractCandidates('user-a', { kind: 'note', id: note.id });
+        expect(fromNote.candidates.map((candidate) => candidate.lemma)).toEqual(expect.arrayContaining(['mystery', 'run']));
+
+        await expect(extractCandidates('user-b', { kind: 'errorItem', id: item.id })).rejects.toBeInstanceOf(VocabNotFoundError);
+        await expect(extractCandidates('user-b', { kind: 'note', id: note.id })).rejects.toBeInstanceOf(VocabNotFoundError);
+    });
+
+    it('批量加入生词、跳过重复，并支持标记已知', async () => {
+        await seedUsers();
+        const book = await createBook('user-a', { name: 'A 的书' });
+        const words = [
+            { surface: 'running', lemma: 'run', phonetic: null, pos: null, meaningZh: '跑', tags: ['gk'], occurrences: 2, inGrade: false, exampleEn: null, exampleZh: null, sourceText: 'He is running.' },
+            { surface: 'mystery', lemma: 'mystery', phonetic: null, pos: null, meaningZh: '谜', tags: ['gk'], occurrences: 1, inGrade: false, exampleEn: null, exampleZh: null, sourceText: 'A mystery.' },
+        ];
+        const first = await bulkAddWords('user-a', { bookId: book.id, words });
+        expect(first).toEqual({ added: 2, skipped: 0 });
+        const second = await bulkAddWords('user-a', { bookId: book.id, words });
+        expect(second).toEqual({ added: 0, skipped: 2 });
+        const listed = await listWords('user-a', { bookId: book.id, page: 1, pageSize: 20 });
+        expect(listed.items.find((word) => word.lemma === 'run')).toMatchObject({ encounterCount: 2, sourceText: 'He is running.' });
+
+        const known = await markKnownWord('user-a', 'run');
+        expect(known.updated).toBe(1);
+        expect(await database.knownWord.findUnique({ where: { userId_lemma: { userId: 'user-a', lemma: 'run' } } })).not.toBeNull();
+        expect(await database.vocabWord.findFirst({ where: { userId: 'user-a', lemma: 'run' } })).toMatchObject({ status: 'mastered' });
+        const afterKnown = await bulkAddWords('user-a', { bookId: book.id, words: [words[0]] });
+        expect(afterKnown).toEqual({ added: 0, skipped: 1 });
     });
 });

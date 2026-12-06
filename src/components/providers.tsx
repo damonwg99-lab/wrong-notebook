@@ -5,7 +5,6 @@ import { LanguageProvider } from "@/contexts/LanguageContext";
 import { AdminViewAsProvider } from "@/contexts/AdminViewAsContext";
 import { SessionProvider } from "next-auth/react";
 import { ThemeProvider } from "@/contexts/ThemeContext";
-import { MobileNavProvider } from "@/contexts/MobileNavContext";
 import { QuestionNumberingProvider } from "@/contexts/QuestionNumberingContext";
 import { TimeZoneProvider } from "@/contexts/TimeZoneContext";
 import { AiConsentDialog } from "@/components/ai-consent-dialog";
@@ -24,22 +23,20 @@ export function Providers({ children, timeZone, questionNumbering }: { children:
     return (
         <SessionProvider>
             <ThemeProvider>
-                <MobileNavProvider>
-                    <LanguageProvider>
-                        <TimeZoneProvider initialTimeZone={timeZone}>
-                            <QuestionNumberingProvider initialNumbering={questionNumbering}>
-                                <AdminViewAsProvider>
-                                    <OutdatedBrowserNotice />
-                                    <AppShell>{children}</AppShell>
-                                    <BackgroundTasksButton />
-                                    <AiConsentDialog />
-                                    <FeedbackHost />
-                                    <ServiceWorkerRegister />
-                                </AdminViewAsProvider>
-                            </QuestionNumberingProvider>
-                        </TimeZoneProvider>
-                    </LanguageProvider>
-                </MobileNavProvider>
+                <LanguageProvider>
+                    <TimeZoneProvider initialTimeZone={timeZone}>
+                        <QuestionNumberingProvider initialNumbering={questionNumbering}>
+                            <AdminViewAsProvider>
+                                <OutdatedBrowserNotice />
+                                <AppShell>{children}</AppShell>
+                                <BackgroundTasksButton />
+                                <AiConsentDialog />
+                                <FeedbackHost />
+                                <ServiceWorkerRegister />
+                            </AdminViewAsProvider>
+                        </QuestionNumberingProvider>
+                    </TimeZoneProvider>
+                </LanguageProvider>
             </ThemeProvider>
         </SessionProvider>
     );

@@ -184,6 +184,10 @@ export const zh = {
             banks: "真题库",
             admin: "管理",
             menu: "账户",
+            vocab: "生词",
+            notes: "笔记",
+            more: "更多",
+            study: "学习",
         },
         vocab: {
             title: "生词",

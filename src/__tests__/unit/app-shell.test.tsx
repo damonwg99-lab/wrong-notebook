@@ -30,7 +30,6 @@ vi.mock("@/lib/feedback", () => ({ toast: { success: vi.fn(), error: vi.fn(), in
 vi.mock("@/lib/hooks/use-eula-gate", () => ({ useEulaGate: () => ({ pending: false, status: null, accept: vi.fn() }) }));
 vi.mock("@/lib/hooks/use-setup-redirect", () => ({ useSetupRedirect: vi.fn() }));
 vi.mock("@/lib/hooks/use-import-tasks", () => ({ useImportTaskList: () => ({ data: null }) }));
-vi.mock("@/contexts/MobileNavContext", () => ({ useMobileNav: () => ({ fourth: "exams" }) }));
 vi.mock("@/contexts/ThemeContext", () => ({ useTheme: () => ({ preference: "system", theme: "light", setPreference: vi.fn() }) }));
 vi.mock("@/contexts/QuestionNumberingContext", () => ({ useQuestionNumbering: () => ({ numbering: "shortId", setNumbering: vi.fn() }) }));
 vi.mock("@/contexts/TimeZoneContext", () => ({ useTimeZone: () => ({ timeZone: "Asia/Shanghai", setTimeZone: vi.fn() }) }));

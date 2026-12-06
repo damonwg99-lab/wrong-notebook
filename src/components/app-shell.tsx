@@ -16,8 +16,8 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { WeChatShareGuide } from "@/components/wechat-share-guide";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { useMobileNav } from "@/contexts/MobileNavContext";
-import { APP_BRAND, getMobileNavItems, NAV_ITEMS, isBarePath } from "@/lib/app-navigation";
+import { APP_BRAND, isBarePath, MOBILE_NAV_ITEMS, PRIMARY_NAV_ITEMS } from "@/lib/app-navigation";
+import { StudyMenu } from "@/components/study-menu";
 import { useEulaGate } from "@/lib/hooks/use-eula-gate";
 import { useAccountCapabilities } from "@/lib/hooks/use-account-capabilities";
 import { useSetupRedirect } from "@/lib/hooks/use-setup-redirect";
@@ -30,10 +30,9 @@ import { cn } from "@/lib/utils";
 export function AppShell({ children }: { children: React.ReactNode }) {
     const pathname = usePathname() || "/";
     const { t } = useLanguage();
-    const { fourth } = useMobileNav();
     const [weChatGuide, setWeChatGuide] = useState<WeChatShareGuidePayload | null>(null);
     const [manualShare, setManualShare] = useState<ManualCopySharePayload | null>(null);
-    const mobileNavItems = getMobileNavItems(fourth);
+    const mobileNavItems = MOBILE_NAV_ITEMS;
     const { data: session, status } = useSession();
     const { capabilities } = useAccountCapabilities();
     const extraNavItems = getExtraNavItems(capabilities);
@@ -65,7 +64,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <ImportTasksIndicator className="shrink-0" />
 
                     <nav className="min-w-0 flex-1 overflow-x-auto hidden items-center gap-1 md:flex lg:ml-1">
-                        {NAV_ITEMS.map((item) => {
+                        {PRIMARY_NAV_ITEMS.map((item) => {
                             const active = item.match(pathname);
                             const Icon = item.icon;
                             return (
@@ -85,6 +84,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                                 </Link>
                             );
                         })}
+                        <StudyMenu />
                         {extraNavItems.map((item) => {
                             const active = item.match(pathname);
                             const Icon = item.icon;

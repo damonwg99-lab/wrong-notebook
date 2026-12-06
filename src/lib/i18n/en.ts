@@ -184,6 +184,10 @@ export const en = {
             banks: "Question Bank",
             admin: "Admin",
             menu: "Account",
+            vocab: "Vocabulary",
+            notes: "Notes",
+            more: "More",
+            study: "Study",
         },
         vocab: {
             title: "Vocabulary",

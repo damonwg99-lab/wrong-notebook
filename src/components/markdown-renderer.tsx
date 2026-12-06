@@ -4,6 +4,7 @@ import remarkMath from 'remark-math';
 import remarkGfm from 'remark-gfm';
 import rehypeKatex from 'rehype-katex';
 import 'katex/dist/katex.min.css';
+import 'katex/contrib/mhchem';
 import { prepareMarkdownMath } from '@/lib/markdown-math';
 
 /** 由下划线组成的分隔线（如 ____）：题目中的作答横线，而非 --- / *** 分隔线 */
@@ -14,9 +15,11 @@ function isWritingLine(source: string): boolean {
 interface MarkdownRendererProps {
     content?: string | null;
     className?: string;
+    /** 把正文里的自定义图片地址（如 note-image:<id>）解析为可访问 URL */
+    resolveImageSrc?: (src: string) => string | undefined;
 }
 
-export function MarkdownRenderer({ content, className = '' }: MarkdownRendererProps) {
+export function MarkdownRenderer({ content, className = '', resolveImageSrc }: MarkdownRendererProps) {
     // 公式片段先保护起来，只整理公式以外的文字（见 markdown-math.ts）
     const processedContent = prepareMarkdownMath(content);
 
@@ -25,6 +28,11 @@ export function MarkdownRenderer({ content, className = '' }: MarkdownRendererPr
             <ReactMarkdown
                 remarkPlugins={[remarkMath, remarkGfm]}
                 rehypePlugins={[rehypeKatex]}
+                urlTransform={(url) => (
+                    url.startsWith('note-image:') && resolveImageSrc
+                        ? (resolveImageSrc(url) ?? url)
+                        : url
+                )}
                 components={{
                     // 自定义样式
                     h1: ({ node, ...props }) => <h1 className="text-2xl font-bold mt-6 mb-4" {...props} />,
@@ -68,6 +76,12 @@ export function MarkdownRenderer({ content, className = '' }: MarkdownRendererPr
                     },
                     strong: ({ node, ...props }) => <strong className="font-bold" {...props} />,
                     em: ({ node, ...props }) => <em className="italic" {...props} />,
+                    img: ({ node, src, alt, ...props }) => {
+                        const resolved = typeof src === 'string' && resolveImageSrc ? resolveImageSrc(src) : src;
+                        return resolved
+                            ? <img src={resolved} alt={alt ?? ''} className="my-3 h-auto max-w-full rounded" {...props} />
+                            : null;
+                    },
                 }}
             >
                 {processedContent}

@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { BookOpen, CalendarCheck, ListChecks, Target } from "lucide-react";
+import { BookOpen, CalendarCheck, ListChecks, Sparkles, Target } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -12,6 +12,8 @@ interface HomeHeroProps {
     itemCount: number;
     /** 今日待复习的错题数，加载完成前为 null */
     dueCount: number | null;
+    /** 今日待复习的生词数，加载完成前为 null */
+    vocabDueCount?: number | null;
     /** 从错题本页进入时的目标错题本名称 */
     targetNotebook?: string;
 }
@@ -38,7 +40,7 @@ function StatTile({ href, icon: Icon, label, value }: StatTileProps) {
 }
 
 /** 首页顶部欢迎区：问候语 + 错题本/错题数量 + 今日待复习 */
-export function HomeHero({ notebookCount, itemCount, dueCount, targetNotebook }: HomeHeroProps) {
+export function HomeHero({ notebookCount, itemCount, dueCount, vocabDueCount = null, targetNotebook }: HomeHeroProps) {
     const { t, language } = useLanguage();
     const { data: session } = useSession();
     // 问候语依赖本地时间，服务端渲染时返回 null，避免两端渲染不一致
@@ -70,10 +72,11 @@ export function HomeHero({ notebookCount, itemCount, dueCount, targetNotebook }:
                     )}
                 </div>
 
-                <div className="grid grid-cols-3 gap-3 md:w-96">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:w-[28rem]">
                     <StatTile href="/notebooks" icon={BookOpen} label={t.home.notebookCount} value={notebookCount} />
                     <StatTile href="/notebooks" icon={ListChecks} label={t.home.itemCount} value={itemCount} />
                     <StatTile href="/review" icon={CalendarCheck} label={t.home.dueCount} value={dueCount} />
+                    <StatTile href="/vocab/review" icon={Sparkles} label={t.vocab.dueWords} value={vocabDueCount} />
                 </div>
             </div>
         </section>

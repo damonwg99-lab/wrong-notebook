@@ -51,6 +51,7 @@ function HomeContent() {
     const initialNotebookId = searchParams.get("notebook");
     const [notebooks, setNotebooks] = useState<Notebook[]>([]);
     const [dueCount, setDueCount] = useState<number | null>(null);
+    const [vocabDueCount, setVocabDueCount] = useState<number | null>(null);
     // Input mode: "image" for photo upload, "text" for AI solve, "direct" for manual entry, "file" for question bank files
     // 记住上次的录入方式
     const [inputMode, setInputMode] = useStoredChoice<HomeInputMode>(INPUT_MODE_STORAGE_KEY, HOME_INPUT_MODES, "image");
@@ -76,6 +77,9 @@ function HomeContent() {
         apiClient.get<PaginatedResponse<unknown>>("/api/review/due?countOnly=true")
             .then(data => setDueCount(data.total))
             .catch(err => frontendLogger.error('[Home]', 'Failed to fetch due reviews', { error: err }));
+        apiClient.get<{ total: number }>("/api/vocab/due?countOnly=true")
+            .then(data => setVocabDueCount(data.total))
+            .catch(err => frontendLogger.error('[Home]', 'Failed to fetch due vocabulary', { error: err }));
     }, []);
 
     const handleDirectSave = async (data: DirectEntry): Promise<void> => {
@@ -110,6 +114,7 @@ function HomeContent() {
                             notebookCount={notebooks.length}
                             itemCount={totalItems}
                             dueCount={dueCount}
+                            vocabDueCount={vocabDueCount}
                             targetNotebook={targetNotebook?.name}
                         />
 

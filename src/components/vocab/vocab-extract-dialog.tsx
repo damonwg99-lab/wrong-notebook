@@ -28,7 +28,7 @@ export interface VocabExtractSource {
 interface VocabExtractDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    bookId: string;
+    bookId?: string;
     source?: VocabExtractSource;
     onAdded?: () => void;
 }
@@ -40,12 +40,23 @@ export function VocabExtractDialog({ open, onOpenChange, bookId, source, onAdded
     const [selected, setSelected] = useState<Set<string>>(new Set());
     const [extracting, setExtracting] = useState(false);
     const [adding, setAdding] = useState(false);
+    const [targetBookId, setTargetBookId] = useState(bookId ?? "");
 
-    const handleOpenChange = (next: boolean) => {
+    const handleOpenChange = async (next: boolean) => {
         if (next) {
             setText(source?.text ?? "");
             setCandidates([]);
             setSelected(new Set());
+            if (bookId) {
+                setTargetBookId(bookId);
+            } else {
+                try {
+                    const result = await apiClient.get<{ items: Array<{ id: string }> }>("/api/vocab/books");
+                    setTargetBookId(result.items[0]?.id ?? "");
+                } catch {
+                    setTargetBookId("");
+                }
+            }
         }
         onOpenChange(next);
     };
@@ -62,7 +73,7 @@ export function VocabExtractDialog({ open, onOpenChange, bookId, source, onAdded
                 ...(source?.errorItemId ? { errorItemId: source.errorItemId } : {}),
                 ...(source?.noteId ? { noteId: source.noteId } : {}),
                 ...(!source?.errorItemId && !source?.noteId ? { text: text.trim() } : {}),
-                bookId,
+                bookId: targetBookId,
             });
             setCandidates(result.candidates);
             setSelected(new Set(result.candidates.map((candidate) => candidate.lemma)));
@@ -79,7 +90,7 @@ export function VocabExtractDialog({ open, onOpenChange, bookId, source, onAdded
         setAdding(true);
         try {
             await apiClient.post<{ added: number; skipped: number }>("/api/vocab/words/bulk", {
-                bookId,
+                bookId: targetBookId,
                 words: selectedCandidates,
                 ...(source?.errorItemId ? { sourceErrorItemId: source.errorItemId } : {}),
             });
@@ -109,7 +120,7 @@ export function VocabExtractDialog({ open, onOpenChange, bookId, source, onAdded
                     />
                 )}
                 <div className="flex items-center justify-between gap-2">
-                    <Button type="button" variant="outline" onClick={extract} disabled={extracting || (!text.trim() && !source?.errorItemId && !source?.noteId)}>
+                    <Button type="button" variant="outline" onClick={extract} disabled={extracting || !targetBookId || (!text.trim() && !source?.errorItemId && !source?.noteId)}>
                         {extracting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                         {t.vocab.extract}
                     </Button>

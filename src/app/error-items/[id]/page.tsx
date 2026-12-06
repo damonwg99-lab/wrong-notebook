@@ -23,6 +23,7 @@ import { RegenerateAnswerButton } from "@/components/regenerate-answer-button";
 import { ReviewQueueNav } from "@/components/review-queue-nav";
 import { ShortIdBadge } from "@/components/short-id-badge";
 import { SvgAnimationExplainer } from "@/components/svg-animation-explainer";
+import { VocabExtractDialog } from "@/components/vocab/vocab-extract-dialog";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageLoading } from "@/components/ui/page-loading";
@@ -75,6 +76,7 @@ function ErrorDetailContent() {
     const [masteryStatus, setMasteryStatus] = useState<MasteryStatus | null>(null);
     const [savingDifficulty, setSavingDifficulty] = useState(false);
     const [deleting, setDeleting] = useState(false);
+    const [extractOpen, setExtractOpen] = useState(false);
     const [queuePosition, setQueuePosition] = useState<ReviewQueuePosition | null>(null);
     // 保存冲突校验使用的最新读取版本；其他接口只返回局部字段时异步回读刷新
     const updatedAtRef = useRef<string | undefined>(undefined);
@@ -250,6 +252,7 @@ function ErrorDetailContent() {
 
     // 只读共享成员可查看与练习，但不能修改题目内容或生成/删除配图与动画
     const readOnly = item.canWrite === false;
+    const isEnglish = item.subject?.subjectKey === "english" || item.subject?.name === "英语" || item.subject?.name === "English";
     const backHref = returnTo ?? queuePosition?.returnHref ?? (item.subjectId ? `/notebooks/${item.subjectId}` : "/notebooks");
 
     return (
@@ -270,6 +273,7 @@ function ErrorDetailContent() {
 
                     <div className="flex flex-wrap items-center gap-2">
                         {queuePosition && <ReviewQueueNav position={queuePosition} onNavigate={navigateQueueItem} />}
+                        {isEnglish && <Button type="button" variant="outline" size="sm" onClick={() => setExtractOpen(true)}>{t.vocab.extract}</Button>}
                         {!readOnly && <FixLatexButton errorItemId={item.id} fields={item} onDone={updateItem} onReload={reload} />}
                         <Link href={`/practice?id=${item.id}`}>
                             <Button variant="outline" size="sm">
@@ -372,6 +376,11 @@ function ErrorDetailContent() {
                 </div>
             </div>
 
+            <VocabExtractDialog
+                open={extractOpen}
+                onOpenChange={setExtractOpen}
+                source={{ errorItemId: item.id }}
+            />
             <ImageViewer src={viewerImageUrl} onClose={() => setViewerImageUrl(null)} />
         </main>
     );

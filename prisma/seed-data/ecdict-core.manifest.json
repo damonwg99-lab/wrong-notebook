@@ -1,0 +1,28 @@
+{
+  "generatedAt": "2026-12-06T09:57:39.616Z",
+  "source": {
+    "ecdict": {
+      "url": "https://raw.githubusercontent.com/skywind3000/ECDICT/master/ecdict.csv",
+      "sha256": "d1ecbdf9ee2b920afb6f430ca6b6bb9f559588cf0dff86e04bd255f9390843cc",
+      "bytes": 66009548
+    },
+    "lemma": {
+      "url": "https://raw.githubusercontent.com/skywind3000/ECDICT/master/lemma.en.txt",
+      "sha256": "e255b097404e3e0052060e2ddf6e15a1414f577071d63d51d2ca0ce9dacee0fc",
+      "bytes": 2318694
+    }
+  },
+  "coreTags": [
+    "zk",
+    "gk",
+    "cet4"
+  ],
+  "coreMaxFrq": 30000,
+  "coreMaxEntries": 35000,
+  "full": false,
+  "entries": 27143,
+  "forms": 31940,
+  "totalLines": 59083,
+  "skippedRows": 19894,
+  "selectedWords": 27143
+}

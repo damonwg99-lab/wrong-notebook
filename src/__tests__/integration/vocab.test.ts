@@ -12,6 +12,7 @@ vi.mock('@/lib/prisma', () => ({ get prisma() { return mocks.database; } }));
 import { VocabConflictError, VocabNotFoundError, VocabValidationError } from '@/lib/vocab/errors';
 import { bulkAddWords, extractCandidates, markKnownWord } from '@/lib/vocab/extract';
 import { getDueQueue, submitReview } from '@/lib/vocab/review';
+import { getVocabStats } from '@/lib/vocab/stats';
 import {
     createBook,
     createWord,
@@ -311,5 +312,40 @@ describe('生词本与单词 service', () => {
         const result = await submitReview('user-a', master.id, 'good');
         expect(result.word.status).toBe('mastered');
         expect(result.word.masteredAt).toBeInstanceOf(Date);
+    });
+
+    it('统计词数、状态、今日到期、今日复习与连续天数', async () => {
+        await seedUsers();
+        const book = await createBook('user-a', { name: 'A 的书' });
+        const words = await Promise.all([
+            createWord('user-a', { bookId: book.id, lemma: 'new', surface: 'new', meaningZh: '新' }),
+            createWord('user-a', { bookId: book.id, lemma: 'learn', surface: 'learn', meaningZh: '学' }),
+            createWord('user-a', { bookId: book.id, lemma: 'review', surface: 'review', meaningZh: '复习' }),
+            createWord('user-a', { bookId: book.id, lemma: 'master', surface: 'master', meaningZh: '掌握' }),
+        ]);
+        const yesterday = new Date(Date.now() - 86400000);
+        await database.vocabWord.update({ where: { id: words[1].id }, data: { status: 'learning', dueAt: yesterday, isLeech: true } });
+        await database.vocabWord.update({ where: { id: words[2].id }, data: { status: 'review', dueAt: new Date(Date.now() + 86400000) } });
+        await database.vocabWord.update({ where: { id: words[3].id }, data: { status: 'mastered' } });
+        await database.vocabReviewLog.createMany({
+            data: [
+                { wordId: words[1].id, userId: 'user-a', rating: 'good', reviewedAt: new Date() },
+                { wordId: words[1].id, userId: 'user-a', rating: 'good', reviewedAt: yesterday },
+                { wordId: words[1].id, userId: 'user-a', rating: 'good', reviewedAt: new Date(Date.now() - 2 * 86400000) },
+            ],
+        });
+        const stats = await getVocabStats('user-a', book.id);
+        expect(stats).toMatchObject({
+            total: 4,
+            new: 1,
+            learning: 1,
+            review: 1,
+            mastered: 1,
+            leech: 1,
+            dueToday: 1,
+            reviewedToday: 1,
+            streak: 3,
+        });
+        await expect(getVocabStats('user-b', book.id)).rejects.toBeInstanceOf(VocabNotFoundError);
     });
 });

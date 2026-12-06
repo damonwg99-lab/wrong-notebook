@@ -8,6 +8,9 @@ import { CorrectionEditor } from "@/components/correction-editor";
 import { DirectTextEditor } from "@/components/direct-text-editor";
 import { FileImportPanel } from "@/components/file-import/file-import-panel";
 import { HomeHero } from "@/components/home-hero";
+import { QuickCapture } from "@/components/home/quick-capture";
+import { RecentNotes } from "@/components/home/recent-notes";
+import { TodayTasks } from "@/components/home/today-tasks";
 import { ImageCropper } from "@/components/image-cropper";
 import { ImportResultBanner } from "@/components/import-result-banner";
 import { NotebookSelector } from "@/components/notebook-selector";
@@ -49,12 +52,18 @@ function HomeContent() {
     usePageTitle(t.pageTitle.home);
     const searchParams = useSearchParams();
     const initialNotebookId = searchParams.get("notebook");
+    const initialInput = searchParams.get("input");
     const [notebooks, setNotebooks] = useState<Notebook[]>([]);
     const [dueCount, setDueCount] = useState<number | null>(null);
     const [vocabDueCount, setVocabDueCount] = useState<number | null>(null);
     // Input mode: "image" for photo upload, "text" for AI solve, "direct" for manual entry, "file" for question bank files
     // 记住上次的录入方式
     const [inputMode, setInputMode] = useStoredChoice<HomeInputMode>(INPUT_MODE_STORAGE_KEY, HOME_INPUT_MODES, "image");
+    useEffect(() => {
+        if (initialInput && HOME_INPUT_MODES.includes(initialInput as HomeInputMode)) {
+            setInputMode(initialInput as HomeInputMode);
+        }
+    }, [initialInput, setInputMode]);
     // 拍照录入的错题来源，随任务保存
     const [photoSource, setPhotoSource] = useState("");
     // 拍照与文字录入的目标错题本；空值表示按学科自动归档，URL 带 notebook 时预选
@@ -71,8 +80,7 @@ function HomeContent() {
 
     useEffect(() => {
         // Fetch notebooks for auto-selection
-        apiClient.get<Notebook[]>("/api/notebooks")
-            .then(data => setNotebooks(data))
+        apiClient.get<Notebook[]>("/api/notebooks")            .then(data => setNotebooks(data))
             .catch(err => frontendLogger.error('[Home]', 'Failed to fetch notebooks', { error: err }));
         apiClient.get<PaginatedResponse<unknown>>("/api/review/due?countOnly=true")
             .then(data => setDueCount(data.total))
@@ -117,6 +125,11 @@ function HomeContent() {
                             vocabDueCount={vocabDueCount}
                             targetNotebook={targetNotebook?.name}
                         />
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <TodayTasks dueCount={dueCount} vocabDueCount={vocabDueCount} />
+                            <QuickCapture />
+                        </div>
+                        <RecentNotes />
 
                         <div className="space-y-4">
                             <SegmentedControl options={inputModes} value={inputMode} onChange={setInputMode} />

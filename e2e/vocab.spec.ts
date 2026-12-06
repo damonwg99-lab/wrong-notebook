@@ -35,3 +35,33 @@ test('新建生词并完成一轮复习', async ({ page }) => {
     await page.getByRole('button', { name: /^一般$|^Good$/ }).click();
     await expect(page.getByText(/本轮复习完成|Review complete/)).toBeVisible({ timeout: 15000 });
 });
+
+test('拍阅读在后台识别，完成后查看候选词', async ({ page, scenario }) => {
+    test.setTimeout(120000);
+    await login(page);
+    const bookRes = await page.request.post('/api/vocab/books', {
+        data: { name: `E2E 拍阅读 ${Date.now()}` },
+    });
+    expect(bookRes.ok()).toBeTruthy();
+    const book = await bookRes.json() as { id: string };
+    await scenario.db.dictionaryEntry.createMany({
+        data: ['quick', 'brown', 'fox', 'jump', 'lazy', 'dog'].map((word) => ({
+            word, lemma: word, translation: '测试释义', isCore: true, frq: 100,
+        })),
+    });
+
+    await page.goto(`/vocab/${book.id}`);
+    await page.locator('input[type="file"][capture]').first().setInputFiles('src/__tests__/fixtures/images/multi-question-page.jpg');
+    await expect(page.getByRole('heading', { name: /裁剪|Crop/ })).toBeVisible({ timeout: 30000 });
+    await page.getByRole('button', { name: /确认|Confirm/ }).click();
+
+    await expect(page.getByText(/提取生词|Extract words/).first()).toBeVisible({ timeout: 15000 });
+    await expect.poll(async () => {
+        const response = await page.request.get('/api/jobs?kind=vocab.extract');
+        const data = await response.json() as { items: Array<{ status: string }> };
+        return data.items[0]?.status;
+    }, { timeout: 60000 }).toBe('succeeded');
+
+    await page.getByRole('button', { name: /查看候选词|View candidates/ }).click();
+    await expect(page.getByRole('heading', { name: /选择要加入的生词|Choose words/ })).toBeVisible({ timeout: 15000 });
+});

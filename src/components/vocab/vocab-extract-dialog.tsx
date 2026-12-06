@@ -30,24 +30,31 @@ interface VocabExtractDialogProps {
     onOpenChange: (open: boolean) => void;
     bookId?: string;
     source?: VocabExtractSource;
+    /** 后台任务已算好的候选词，打开时直接展示，不再调用 AI */
+    initialCandidates?: VocabCandidate[];
     onAdded?: () => void;
 }
 
-export function VocabExtractDialog({ open, onOpenChange, bookId, source, onAdded }: VocabExtractDialogProps) {
+export function VocabExtractDialog({ open, onOpenChange, bookId, source, initialCandidates, onAdded }: VocabExtractDialogProps) {
     const { t } = useLanguage();
     const [text, setText] = useState(source?.text ?? "");
-    const [candidates, setCandidates] = useState<VocabCandidate[]>([]);
-    const [selected, setSelected] = useState<Set<string>>(new Set());
+    const [candidates, setCandidates] = useState<VocabCandidate[]>(initialCandidates ?? []);
+    const [selected, setSelected] = useState<Set<string>>(() => new Set((initialCandidates ?? []).map((candidate) => candidate.lemma)));
     const [extracting, setExtracting] = useState(false);
     const [adding, setAdding] = useState(false);
-    const [recognizing, setRecognizing] = useState(false);
     const [targetBookId, setTargetBookId] = useState(bookId ?? "");
+    const hasInitialCandidates = (initialCandidates?.length ?? 0) > 0;
 
     const handleOpenChange = async (next: boolean) => {
         if (next) {
             setText(source?.text ?? "");
-            setCandidates([]);
-            setSelected(new Set());
+            if (initialCandidates?.length) {
+                setCandidates(initialCandidates);
+                setSelected(new Set(initialCandidates.map((candidate) => candidate.lemma)));
+            } else {
+                setCandidates([]);
+                setSelected(new Set());
+            }
             if (bookId) {
                 setTargetBookId(bookId);
             } else {
@@ -67,28 +74,8 @@ export function VocabExtractDialog({ open, onOpenChange, bookId, source, onAdded
         [candidates, selected],
     );
 
-    const recognize = async (file: File) => {
-        setRecognizing(true);
-        try {
-            const dataUrl = await new Promise<string>((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = () => resolve(String(reader.result));
-                reader.onerror = () => reject(reader.error);
-                reader.readAsDataURL(file);
-            });
-            const result = await apiClient.post<{ text: string }>("/api/vocab/recognize", {
-                imageBase64: dataUrl,
-                mimeType: file.type || "image/jpeg",
-            });
-            setText(result.text);
-        } catch {
-            toast.error(t.vocab.loadFailed);
-        } finally {
-            setRecognizing(false);
-        }
-    };
-
-    const extract = async () => {        setExtracting(true);
+    const extract = async () => {
+        setExtracting(true);
         try {
             const result = await apiClient.post<VocabExtractResponse>("/api/vocab/extract", {
                 ...(source?.errorItemId ? { errorItemId: source.errorItemId } : {}),
@@ -132,7 +119,7 @@ export function VocabExtractDialog({ open, onOpenChange, bookId, source, onAdded
                     <DialogTitle>{t.vocab.extractTitle}</DialogTitle>
                     <DialogDescription>{t.vocab.extractHint}</DialogDescription>
                 </DialogHeader>
-                {!source?.errorItemId && !source?.noteId && (
+                {!source?.errorItemId && !source?.noteId && !hasInitialCandidates && (
                     <div className="space-y-2">
                         <Textarea
                             value={text}
@@ -140,29 +127,15 @@ export function VocabExtractDialog({ open, onOpenChange, bookId, source, onAdded
                             placeholder={t.vocab.pasteText}
                             className="min-h-32"
                         />
-                        <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-muted">
-                            {recognizing ? <Loader2 className="h-4 w-4 animate-spin" /> : <span className="text-lg leading-none">📷</span>}
-                            {t.vocab.capture}
-                            <input
-                                type="file"
-                                accept="image/*"
-                                capture="environment"
-                                className="hidden"
-                                disabled={recognizing}
-                                onChange={(event) => {
-                                    const file = event.target.files?.[0];
-                                    if (file) void recognize(file);
-                                    event.target.value = "";
-                                }}
-                            />
-                        </label>
                     </div>
                 )}
                 <div className="flex items-center justify-between gap-2">
-                    <Button type="button" variant="outline" onClick={extract} disabled={extracting || !targetBookId || (!text.trim() && !source?.errorItemId && !source?.noteId)}>
-                        {extracting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        {t.vocab.extract}
-                    </Button>
+                    {!hasInitialCandidates && (
+                        <Button type="button" variant="outline" onClick={extract} disabled={extracting || !targetBookId || (!text.trim() && !source?.errorItemId && !source?.noteId)}>
+                            {extracting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            {t.vocab.extract}
+                        </Button>
+                    )}
                     {candidates.length > 0 && (
                         <Button
                             type="button"

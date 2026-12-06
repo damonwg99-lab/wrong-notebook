@@ -22,9 +22,19 @@ export default function NoteDetailPage() {
     const { t } = useLanguage();
     const [note, setNote] = useState<NoteDetail | null>(null);
     const [loading, setLoading] = useState(true);
-    const [editing, setEditing] = useState(false);
+    const [editing, setEditing] = useState(() => (
+        typeof window !== "undefined"
+        && new URLSearchParams(window.location.search).get("edit") === "1"
+    ));
     const [deleting, setDeleting] = useState(false);
     usePageTitle(note?.title || t.notes.title);
+
+    useEffect(() => {
+        if (typeof window === "undefined") return;
+        if (new URLSearchParams(window.location.search).get("edit") !== "1") return;
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- 从任务链接的 ?edit=1 进入编辑模式
+        setEditing(true);
+    }, []);
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -106,11 +116,18 @@ export default function NoteDetailPage() {
                 </div>
             )}
             {editing ? (
-                <NoteEditor
-                    note={note}
-                    onSaved={(updated) => { setNote(updated); setEditing(false); }}
-                    onCancel={() => setEditing(false)}
-                />
+                <>
+                    {note.ocrText && (
+                        <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm print:hidden">
+                            {t.notes.ocrEditHint}
+                        </div>
+                    )}
+                    <NoteEditor
+                        note={note}
+                        onSaved={(updated) => { setNote(updated); setEditing(false); }}
+                        onCancel={() => setEditing(false)}
+                    />
+                </>
             ) : (
                 <article className="rounded-lg border p-4 sm:p-6">
                     <MarkdownRenderer

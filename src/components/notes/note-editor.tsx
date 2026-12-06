@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Eye, Loader2, Pencil, Plus, Save, Trash2 } from "lucide-react";
+import { Bold, Eye, ImagePlus, List, Loader2, Pencil, Quote, Save, Trash2 } from "lucide-react";
 import { MarkdownRenderer } from "@/components/markdown-renderer";
 import { FormulaToolbar } from "@/components/notes/formula-toolbar";
 import { TagInput } from "@/components/tag-input";
@@ -57,6 +57,7 @@ export function NoteEditor({ note, initialKind = "classroom", onSaved, onCancel 
     const [sourceType, setSourceType] = useState<NoteSourceType | "">((note?.sourceType as NoteSourceType) || "");
     const [sourceLabel, setSourceLabel] = useState(note?.sourceLabel ?? "");
     const [sourceDate, setSourceDate] = useState(note?.sourceDate ? note.sourceDate.slice(0, 10) : "");
+    const [noteDate, setNoteDate] = useState(note?.noteDate ? note.noteDate.slice(0, 10) : "");
     const [tagNames, setTagNames] = useState<string[]>(note?.tags.map((tag) => tag.name) ?? []);
     const [notebooks, setNotebooks] = useState<NotebookOption[]>([]);
     const [images, setImages] = useState<NoteImageDto[]>(note?.images ?? []);
@@ -197,6 +198,7 @@ export function NoteEditor({ note, initialKind = "classroom", onSaved, onCancel 
                 sourceType: sourceType || null,
                 sourceLabel: sourceLabel.trim() || null,
                 sourceDate: sourceDate ? new Date(`${sourceDate}T00:00:00`) : null,
+                noteDate: noteDate ? new Date(`${noteDate}T00:00:00`) : null,
                 ocrText: ocrText || null,
                 tagNames,
                 images: [
@@ -219,21 +221,27 @@ export function NoteEditor({ note, initialKind = "classroom", onSaved, onCancel 
     };
 
     return (
-        <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2">
-                <select value={kind} onChange={(event) => { setKind(event.target.value as NoteKind); markDirty(); }} className="h-9 rounded-md border bg-transparent px-2 text-sm">
-                    {NOTE_KINDS.map((item) => <option key={item} value={item}>{t.notes.kinds[item]}</option>)}
-                </select>
-                <Input value={title} onChange={(event) => { setTitle(event.target.value); markDirty(); }} placeholder={t.notes.titlePlaceholder} className="min-w-0 flex-1" />
-                <Button type="button" variant="outline" size="sm" onClick={() => setPreview((value) => !value)}>
-                    {preview ? <Pencil className="mr-1 h-4 w-4" /> : <Eye className="mr-1 h-4 w-4" />}
-                    {preview ? t.notes.editMode : t.notes.preview}
-                </Button>
-                <Button type="button" onClick={save} disabled={saving}>
-                    {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                    {saving ? t.notes.saving : t.notes.save}
-                </Button>
+        <div className="space-y-4 pb-24 sm:pb-0">
+            <div className="flex flex-wrap gap-1.5">
+                {NOTE_KINDS.map((item) => (
+                    <Button
+                        key={item}
+                        type="button"
+                        size="sm"
+                        variant={kind === item ? "default" : "outline"}
+                        className="rounded-full"
+                        onClick={() => { setKind(item); markDirty(); }}
+                    >
+                        {t.notes.kinds[item]}
+                    </Button>
+                ))}
             </div>
+            <Input
+                value={title}
+                onChange={(event) => { setTitle(event.target.value); markDirty(); }}
+                placeholder={t.notes.titlePlaceholder}
+                className="h-12 border-0 border-b px-0 text-lg font-semibold shadow-none focus-visible:ring-0"
+            />
             {draft && (
                 <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
                     <span>{t.notes.draftFound}</span>
@@ -241,58 +249,54 @@ export function NoteEditor({ note, initialKind = "classroom", onSaved, onCancel 
                     <Button type="button" size="sm" variant="ghost" onClick={() => { setDraft(null); window.sessionStorage.removeItem(DRAFT_KEY); }}>{t.notes.discardDraft}</Button>
                 </div>
             )}
-            <div className="grid gap-3 sm:grid-cols-3">
-                <label className="space-y-1 text-sm">
-                    <span className="text-muted-foreground">{t.notes.sourceType}</span>
-                    <select value={sourceType} onChange={(event) => { setSourceType(event.target.value as NoteSourceType | ""); markDirty(); }} className="h-9 w-full rounded-md border bg-transparent px-2">
-                        <option value="">—</option>
-                        {NOTE_SOURCE_TYPES.map((item) => <option key={item} value={item}>{t.notes.sourceTypes[item]}</option>)}
-                    </select>
-                </label>
-                <label className="space-y-1 text-sm">
-                    <span className="text-muted-foreground">{t.notes.sourceLabel}</span>
-                    <Input value={sourceLabel} onChange={(event) => { setSourceLabel(event.target.value); markDirty(); }} />
-                </label>
-                <label className="space-y-1 text-sm">
-                    <span className="text-muted-foreground">{t.notes.sourceDate}</span>
-                    <Input type="date" value={sourceDate} onChange={(event) => { setSourceDate(event.target.value); markDirty(); }} />
-                </label>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-                <label className="space-y-1 text-sm">
-                    <span className="text-muted-foreground">{t.notes.kind}</span>
-                    <select
-                        value={subjectId}
-                        onChange={(event) => {
-                            setSubjectId(event.target.value);
-                            setSubjectKey(notebooks.find((item) => item.id === event.target.value)?.subjectKey ?? "");
-                            markDirty();
-                        }}
-                        className="h-9 w-full rounded-md border bg-transparent px-2"
-                    >
-                        <option value="">—</option>
-                        {notebooks.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                    </select>
-                </label>
-                <div className="space-y-1 text-sm">
-                    <span className="text-muted-foreground">{t.notes.tags}</span>
-                    <TagInput value={tagNames} onChange={(value) => { setTagNames(value); markDirty(); }} subject={subjectKey || undefined} />
-                </div>
-            </div>
-            <div className="flex flex-wrap gap-1 rounded-lg border p-1">
+            <div className="flex flex-wrap items-center gap-1 rounded-lg border p-1">
                 {[
-                    { label: t.notes.bold, snippet: "**粗体**" },
-                    { label: t.notes.bulletList, snippet: "\n- 项目\n" },
-                    { label: t.notes.quote, snippet: "\n> 引用\n" },
-                    { label: t.notes.table, snippet: "\n| 列1 | 列2 |\n| --- | --- |\n| 内容 | 内容 |\n" },
+                    { icon: <Bold className="h-4 w-4" />, label: t.notes.bold, snippet: "**粗体**" },
+                    { icon: <List className="h-4 w-4" />, label: t.notes.bulletList, snippet: "\n- 项目\n" },
+                    { icon: <Quote className="h-4 w-4" />, label: t.notes.quote, snippet: "\n> 引用\n" },
+                    { icon: <span className="text-xs font-semibold">T</span>, label: t.notes.table, snippet: "\n| 列1 | 列2 |\n| --- | --- |\n| 内容 | 内容 |\n" },
                 ].map((item) => (
-                    <Button key={item.label} type="button" size="sm" variant="ghost" onClick={() => insertAtCursor(item.snippet)}>{item.label}</Button>
+                    <Button
+                        key={item.label}
+                        type="button"
+                        size="icon-sm"
+                        variant="ghost"
+                        title={item.label}
+                        aria-label={item.label}
+                        onClick={() => insertAtCursor(item.snippet)}
+                    >
+                        {item.icon}
+                    </Button>
                 ))}
-                <Button type="button" size="sm" variant={formulaOpen ? "default" : "ghost"} onClick={() => setFormulaOpen((value) => !value)}>{t.notes.formula}</Button>
-                <label className="ml-auto inline-flex cursor-pointer items-center gap-1 rounded-md px-2 text-sm text-muted-foreground hover:bg-muted">
-                    <Plus className="h-4 w-4" />{t.notes.addImage}
+                <Button
+                    type="button"
+                    size="sm"
+                    variant={formulaOpen ? "default" : "ghost"}
+                    className="h-8 px-2"
+                    onClick={() => setFormulaOpen((value) => !value)}
+                >
+                    {t.notes.formula}
+                </Button>
+                <label
+                    className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-muted"
+                    title={t.notes.addImage}
+                >
+                    <ImagePlus className="h-4 w-4" />
                     <input type="file" accept="image/*" multiple className="hidden" onChange={(event) => { void addFiles(event.target.files); event.target.value = ""; }} />
                 </label>
+                <div className="ml-auto flex items-center gap-1">
+                    <Button type="button" variant="outline" size="sm" onClick={() => setPreview((value) => !value)}>
+                        {preview ? <Pencil className="mr-1 h-4 w-4" /> : <Eye className="mr-1 h-4 w-4" />}
+                        {preview ? t.notes.editMode : t.notes.preview}
+                    </Button>
+                    {onCancel && (
+                        <Button type="button" variant="ghost" size="sm" onClick={onCancel}>{t.notes.cancel}</Button>
+                    )}
+                    <Button type="button" size="sm" className="hidden sm:inline-flex" onClick={save} disabled={saving}>
+                        {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                        {saving ? t.notes.saving : t.notes.save}
+                    </Button>
+                </div>
             </div>
             {formulaOpen && <FormulaToolbar onInsert={insertAtCursor} />}
             {preview ? (
@@ -352,9 +356,63 @@ export function NoteEditor({ note, initialKind = "classroom", onSaved, onCancel 
                     </div>
                 </div>
             )}
-            {onCancel && (
-                <Button type="button" variant="outline" onClick={onCancel}>{t.notes.cancel}</Button>
-            )}
+            <details className="rounded-lg border">
+                <summary className="cursor-pointer px-3 py-2 text-sm font-medium">{t.notes.moreInfo}</summary>
+                <div className="grid gap-3 border-t p-3 sm:grid-cols-2">
+                    <label className="space-y-1 text-sm">
+                        <span className="text-muted-foreground">{t.notes.subjectNotebook}</span>
+                        <select
+                            value={subjectId}
+                            onChange={(event) => {
+                                setSubjectId(event.target.value);
+                                setSubjectKey(notebooks.find((item) => item.id === event.target.value)?.subjectKey ?? "");
+                                markDirty();
+                            }}
+                            className="h-9 w-full rounded-md border bg-transparent px-2"
+                        >
+                            <option value="">—</option>
+                            {notebooks.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                        </select>
+                    </label>
+                    <label className="space-y-1 text-sm">
+                        <span className="text-muted-foreground">{t.notes.noteDate}</span>
+                        <Input type="date" value={noteDate} onChange={(event) => { setNoteDate(event.target.value); markDirty(); }} />
+                    </label>
+                    <label className="space-y-1 text-sm">
+                        <span className="text-muted-foreground">{t.notes.sourceType}</span>
+                        <select value={sourceType} onChange={(event) => { setSourceType(event.target.value as NoteSourceType | ""); markDirty(); }} className="h-9 w-full rounded-md border bg-transparent px-2">
+                            <option value="">—</option>
+                            {NOTE_SOURCE_TYPES.map((item) => <option key={item} value={item}>{t.notes.sourceTypes[item]}</option>)}
+                        </select>
+                    </label>
+                    <label className="space-y-1 text-sm">
+                        <span className="text-muted-foreground">{t.notes.sourceLabel}</span>
+                        <Input value={sourceLabel} onChange={(event) => { setSourceLabel(event.target.value); markDirty(); }} />
+                    </label>
+                    <label className="space-y-1 text-sm">
+                        <span className="text-muted-foreground">{t.notes.sourceDate}</span>
+                        <Input type="date" value={sourceDate} onChange={(event) => { setSourceDate(event.target.value); markDirty(); }} />
+                    </label>
+                    <div className="space-y-1 text-sm">
+                        <span className="text-muted-foreground">{t.notes.tags}</span>
+                        <TagInput value={tagNames} onChange={(value) => { setTagNames(value); markDirty(); }} subject={subjectKey || undefined} />
+                    </div>
+                    {note?.createdByName && (
+                        <p className="text-sm text-muted-foreground">{t.notes.recordedBy.replace("{name}", note.createdByName)}</p>
+                    )}
+                </div>
+            </details>
+            <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 p-3 backdrop-blur sm:hidden">
+                <div className="mx-auto flex max-w-4xl items-center gap-2">
+                    <Button type="button" className="flex-1" onClick={save} disabled={saving}>
+                        {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                        {saving ? t.notes.saving : t.notes.save}
+                    </Button>
+                    {onCancel && (
+                        <Button type="button" variant="outline" onClick={onCancel}>{t.notes.cancel}</Button>
+                    )}
+                </div>
+            </div>
         </div>
     );
 }

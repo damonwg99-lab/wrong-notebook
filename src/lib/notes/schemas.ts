@@ -17,6 +17,7 @@ export const createNoteSchema = z.object({
     kind: z.enum(NOTE_KINDS),
     title: z.string().trim().max(200).optional(),
     content: z.string().max(200000).optional(),
+    ocrText: z.string().max(50000).nullish(),
     subjectId: z.string().trim().min(1).nullish(),
     subjectKey: z.string().trim().max(30).nullish(),
     stage: z.string().trim().max(30).optional(),

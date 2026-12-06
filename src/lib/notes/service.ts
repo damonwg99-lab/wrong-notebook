@@ -191,6 +191,7 @@ export async function createNote(
         kind: NoteKind;
         title?: string;
         content?: string;
+        ocrText?: string | null;
         subjectId?: string | null;
         subjectKey?: string | null;
         stage?: string;
@@ -234,6 +235,7 @@ export async function createNote(
             sourceErrorItemId: sourceItem?.id ?? null,
             title,
             content,
+            ocrText: input.ocrText ?? null,
             noteDate,
             ...(tagIds.length ? { tags: { connect: tagIds.map((id) => ({ id })) } } : {}),
         },
@@ -249,6 +251,7 @@ export async function updateNote(
         kind?: NoteKind;
         title?: string;
         content?: string;
+        ocrText?: string | null;
         subjectId?: string | null;
         subjectKey?: string | null;
         stage?: string;
@@ -276,6 +279,7 @@ export async function updateNote(
     if (input.kind !== undefined) data.kind = input.kind;
     if (input.title !== undefined) data.title = input.title.slice(0, 200);
     if (input.content !== undefined) data.content = input.content;
+    if (input.ocrText !== undefined) data.ocrText = input.ocrText;
     if (input.stage !== undefined) data.stage = input.stage;
     if (input.gradeSemester !== undefined) data.gradeSemester = input.gradeSemester;
     if (input.subjectKey !== undefined) data.subjectKey = input.subjectKey;

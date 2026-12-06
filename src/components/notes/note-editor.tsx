@@ -50,6 +50,7 @@ export function NoteEditor({ note, initialKind = "classroom", onSaved, onCancel 
     const [kind, setKind] = useState<NoteKind>((note?.kind as NoteKind) || initialKind);
     const [title, setTitle] = useState(note?.title ?? "");
     const [content, setContent] = useState(note?.content ?? NOTE_KIND_META[initialKind].template);
+    const [ocrText, setOcrText] = useState(note?.ocrText ?? "");
     const [subjectId, setSubjectId] = useState(note?.subjectId ?? "");
     const [subjectKey, setSubjectKey] = useState(note?.subjectKey ?? "");
     const [sourceType, setSourceType] = useState<NoteSourceType | "">((note?.sourceType as NoteSourceType) || "");
@@ -62,6 +63,8 @@ export function NoteEditor({ note, initialKind = "classroom", onSaved, onCancel 
     const [saving, setSaving] = useState(false);
     const [preview, setPreview] = useState(false);
     const [formulaOpen, setFormulaOpen] = useState(false);
+    const [analyzing, setAnalyzing] = useState(false);
+    const [ocrResult, setOcrResult] = useState<{ title: string; text: string; summary: string; tags: string[] } | null>(null);
     const [dirty, setDirty] = useState(false);
     const [draft, setDraft] = useState<{ title?: string; content?: string } | null>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -142,6 +145,33 @@ export function NoteEditor({ note, initialKind = "classroom", onSaved, onCancel 
         insertAtCursor(`\n![图片](${token})\n`);
     };
 
+    const urlToDataUrl = async (url: string): Promise<string> => {
+        const response = await fetch(url);
+        const blob = await response.blob();
+        return readFileAsDataUrl(new File([blob], "note-image", { type: blob.type || "image/png" }));
+    };
+
+    const analyzeImage = async (dataUrl: string) => {
+        setAnalyzing(true);
+        try {
+            const mimeType = dataUrl.slice(5, dataUrl.indexOf(";")) || "image/png";
+            const result = await apiClient.post<{ title: string; text: string; summary: string; tags: string[] }>("/api/notes/analyze", {
+                imageBase64: dataUrl,
+                mimeType,
+                subject: subjectKey || null,
+                candidateTags: [],
+            });
+            setOcrResult(result);
+            setOcrText(result.text);
+            if (!title.trim() && result.title) setTitle(result.title);
+            markDirty();
+        } catch {
+            toast.error(t.notes.loadFailed);
+        } finally {
+            setAnalyzing(false);
+        }
+    };
+
     const save = async () => {
         setSaving(true);
         try {
@@ -154,6 +184,7 @@ export function NoteEditor({ note, initialKind = "classroom", onSaved, onCancel 
                 sourceType: sourceType || null,
                 sourceLabel: sourceLabel.trim() || null,
                 sourceDate: sourceDate ? new Date(`${sourceDate}T00:00:00`) : null,
+                ocrText: ocrText || null,
                 tagNames,
                 images: [
                     ...images.map((image) => ({ id: image.id, inline: image.inline, order: image.order })),
@@ -280,6 +311,7 @@ export function NoteEditor({ note, initialKind = "classroom", onSaved, onCancel 
                         <div key={image.id} className="space-y-1 rounded border p-2">
                             <img src={image.url} alt="" className="h-16 w-full rounded object-cover" />
                             <div className="flex gap-1">
+                                <Button type="button" size="sm" variant="outline" className="h-6 flex-1 px-1 text-xs" onClick={() => { void urlToDataUrl(image.url).then(analyzeImage); }} disabled={analyzing}>OCR</Button>
                                 <Button type="button" size="sm" variant="outline" className="h-6 flex-1 px-1 text-xs" onClick={() => insertImage(`note-image:${image.id}`)}>{t.notes.insertImage}</Button>
                                 <Button type="button" size="sm" variant="ghost" className="h-6 px-1" onClick={() => setImages((value) => value.filter((item) => item.id !== image.id))}><Trash2 className="h-3 w-3" /></Button>
                             </div>
@@ -289,11 +321,22 @@ export function NoteEditor({ note, initialKind = "classroom", onSaved, onCancel 
                         <div key={image.clientKey} className="space-y-1 rounded border p-2">
                             <img src={image.dataUrl} alt="" className="h-16 w-full rounded object-cover" />
                             <div className="flex gap-1">
+                                <Button type="button" size="sm" variant="outline" className="h-6 flex-1 px-1 text-xs" onClick={() => { void analyzeImage(image.dataUrl); }} disabled={analyzing}>OCR</Button>
                                 <Button type="button" size="sm" variant="outline" className="h-6 flex-1 px-1 text-xs" onClick={() => insertImage(`note-image-temp:${image.clientKey}`)}>{t.notes.insertImage}</Button>
                                 <Button type="button" size="sm" variant="ghost" className="h-6 px-1" onClick={() => setPending((value) => value.filter((item) => item.clientKey !== image.clientKey))}><Trash2 className="h-3 w-3" /></Button>
                             </div>
                         </div>
                     ))}
+                </div>
+            )}
+            {ocrResult && (
+                <div className="space-y-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
+                    <p className="font-medium">{ocrResult.summary || t.notes.ocrText}</p>
+                    <div className="flex flex-wrap gap-2">
+                        <Button type="button" size="sm" onClick={() => { setContent(ocrResult.text); markDirty(); }}>{t.notes.useOcr}</Button>
+                        <Button type="button" size="sm" variant="outline" onClick={() => { setContent((value) => `${value}\n${ocrResult.text}`); markDirty(); }}>{t.notes.appendOcr}</Button>
+                        <Button type="button" size="sm" variant="ghost" onClick={() => setOcrResult(null)}>{t.notes.cancel}</Button>
+                    </div>
                 </div>
             )}
             {onCancel && (

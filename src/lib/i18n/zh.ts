@@ -278,6 +278,8 @@ export const zh = {
             titleLabel: "标题",
             content: "正文",
             ocrText: "OCR 原文",
+            useOcr: "用 OCR 填充正文",
+            appendOcr: "追加到正文",
             images: "图片",
             addImage: "添加图片",
             insertImage: "插入正文",

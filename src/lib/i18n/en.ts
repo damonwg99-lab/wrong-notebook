@@ -278,6 +278,8 @@ export const en = {
             titleLabel: "Title",
             content: "Content",
             ocrText: "OCR text",
+            useOcr: "Use OCR as content",
+            appendOcr: "Append to content",
             images: "Images",
             addImage: "Add image",
             insertImage: "Insert into content",

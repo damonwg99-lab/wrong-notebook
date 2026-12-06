@@ -31,8 +31,9 @@ RUN npx tsc scripts/rebuild-system-tags.ts scripts/seed-chinese-primary.ts scrip
 # CI uses the same Node version and native dependencies as production builds.
 FROM deps AS ci
 WORKDIR /app
-# QEMU 模拟构建其他架构时测试会慢数倍，可调大单个测试和钩子的超时（毫秒）
-ARG TEST_TIMEOUT_MS=5000
+# 容器内文件系统与并行 worker 比宿主机慢，集成测试（迁移、备份、SQLite）容易超过 5 秒；
+# QEMU 模拟其他架构时更慢。默认放宽到 120 秒，仍可通过 build-arg 覆盖。
+ARG TEST_TIMEOUT_MS=120000
 COPY . .
 RUN npm test -- --testTimeout="${TEST_TIMEOUT_MS}" --hookTimeout="${TEST_TIMEOUT_MS}" \
     && sh -n docker-entrypoint.sh \

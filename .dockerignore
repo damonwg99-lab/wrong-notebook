@@ -82,6 +82,7 @@ SECURITY.md
 SUPPORT.md
 docs
 doc
+_knowledge
 # 题目交换格式的 JSON Schema 与示例供单元测试校验文档一致性
 !doc/schemas
 # 单元测试检查协议正文与文档副本一致，以及 HTTPS 文档不含弱密钥

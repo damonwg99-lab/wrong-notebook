@@ -47,7 +47,6 @@ export function ImageCaptureButton({
                 ref={inputRef}
                 type="file"
                 accept="image/*"
-                capture="environment"
                 className="hidden"
                 disabled={processing}
                 onChange={(event) => {

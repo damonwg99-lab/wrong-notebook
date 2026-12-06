@@ -51,7 +51,7 @@ test('拍阅读在后台识别，完成后查看候选词', async ({ page, scena
     });
 
     await page.goto(`/vocab/${book.id}`);
-    await page.locator('input[type="file"][capture]').first().setInputFiles('src/__tests__/fixtures/images/multi-question-page.jpg');
+    await page.locator('input[type="file"]').first().setInputFiles('src/__tests__/fixtures/images/multi-question-page.jpg');
     await expect(page.getByRole('heading', { name: /裁剪|Crop/ })).toBeVisible({ timeout: 30000 });
     await page.getByRole('button', { name: /确认|Confirm/ }).click();
 

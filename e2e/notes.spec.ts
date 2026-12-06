@@ -33,7 +33,7 @@ test('拍笔记自动创建笔记并进入编辑页', async ({ page }) => {
     test.setTimeout(120000);
     await login(page);
     await page.goto('/notes');
-    await page.locator('input[type="file"][capture]').first().setInputFiles('src/__tests__/fixtures/images/multi-question-page.jpg');
+    await page.locator('input[type="file"]').first().setInputFiles('src/__tests__/fixtures/images/multi-question-page.jpg');
     await expect(page.getByRole('heading', { name: /裁剪|Crop/ })).toBeVisible({ timeout: 30000 });
     await page.getByRole('button', { name: /确认|Confirm/ }).click();
 

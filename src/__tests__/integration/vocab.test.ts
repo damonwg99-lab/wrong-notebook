@@ -11,6 +11,7 @@ vi.mock('@/lib/prisma', () => ({ get prisma() { return mocks.database; } }));
 
 import { VocabConflictError, VocabNotFoundError, VocabValidationError } from '@/lib/vocab/errors';
 import { bulkAddWords, extractCandidates, markKnownWord } from '@/lib/vocab/extract';
+import { getDueQueue, submitReview } from '@/lib/vocab/review';
 import {
     createBook,
     createWord,
@@ -253,5 +254,62 @@ describe('生词本与单词 service', () => {
         expect(await database.vocabWord.findFirst({ where: { userId: 'user-a', lemma: 'run' } })).toMatchObject({ status: 'mastered' });
         const afterKnown = await bulkAddWords('user-a', { bookId: book.id, words: [words[0]] });
         expect(afterKnown).toEqual({ added: 0, skipped: 1 });
+    });
+
+    it('今日队列按每本 newPerDay 限制新词，并包含到期复习词', async () => {
+        await seedUsers();
+        const book = await createBook('user-a', { name: 'A 的书', newPerDay: 2 });
+        for (const lemma of ['one', 'two', 'three']) {
+            await createWord('user-a', { bookId: book.id, lemma, surface: lemma, meaningZh: lemma });
+        }
+        const first = await getDueQueue('user-a', { bookId: book.id });
+        expect(first).toMatchObject({ newCount: 2, dueCount: 0, total: 2 });
+        expect(first.words).toHaveLength(2);
+
+        const reviewWord = await createWord('user-a', { bookId: book.id, lemma: 'four', surface: 'four', meaningZh: '四' });
+        await database.vocabWord.update({
+            where: { id: reviewWord.id },
+            data: { status: 'review', dueAt: new Date(Date.now() - 86400000) },
+        });
+        const second2 = await getDueQueue('user-a', { bookId: book.id });
+        expect(second2).toMatchObject({ newCount: 2, dueCount: 1, total: 3 });
+        expect(second2.words.map((word) => word.lemma)).toEqual(expect.arrayContaining(['four']));
+        const countOnly = await getDueQueue('user-a', { bookId: book.id, countOnly: true });
+        expect(countOnly.words).toEqual([]);
+        expect(countOnly.total).toBe(3);
+    });
+
+    it('提交评分更新到期、状态和复习日志，并拒绝跨用户', async () => {
+        await seedUsers();
+        const book = await createBook('user-a', { name: 'A 的书' });
+        const word = await createWord('user-a', { bookId: book.id, lemma: 'run', surface: 'run', meaningZh: '跑' });
+        const reviewed = await submitReview('user-a', word.id, 'good');
+        expect(reviewed.nextDueAt.getTime()).toBeGreaterThan(Date.now());
+        expect(reviewed.word).toMatchObject({ reps: 1, status: 'review' });
+        const logs = await database.vocabReviewLog.findMany({ where: { wordId: word.id } });
+        expect(logs).toHaveLength(1);
+        expect(logs[0]).toMatchObject({ rating: 'good', userId: 'user-a' });
+        await expect(submitReview('user-b', word.id, 'good')).rejects.toBeInstanceOf(VocabNotFoundError);
+    });
+
+    it('连续重来标记难词，达到稳定性阈值后标记已掌握', async () => {
+        await seedUsers();
+        const book = await createBook('user-a', { name: 'A 的书' });
+        const word = await createWord('user-a', { bookId: book.id, lemma: 'hard', surface: 'hard', meaningZh: '难' });
+        await submitReview('user-a', word.id, 'good');
+        for (let index = 0; index < 4; index += 1) {
+            await submitReview('user-a', word.id, 'again');
+        }
+        const leech = await database.vocabWord.findUnique({ where: { id: word.id } });
+        expect(leech?.isLeech).toBe(true);
+
+        const master = await createWord('user-a', { bookId: book.id, lemma: 'easy', surface: 'easy', meaningZh: '易' });
+        await database.vocabWord.update({
+            where: { id: master.id },
+            data: { status: 'review', stability: 31, difficulty: 5, reps: 3, dueAt: new Date(Date.now() - 86400000) },
+        });
+        const result = await submitReview('user-a', master.id, 'good');
+        expect(result.word.status).toBe('mastered');
+        expect(result.word.masteredAt).toBeInstanceOf(Date);
     });
 });

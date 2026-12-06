@@ -88,3 +88,7 @@ export const bulkVocabWordsSchema = z.object({
 export const knownWordSchema = z.object({
     lemma: z.string().trim().toLowerCase().min(1).max(64),
 });
+
+export const reviewVocabWordSchema = z.object({
+    rating: z.enum(['again', 'hard', 'good', 'easy']),
+});

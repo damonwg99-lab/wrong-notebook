@@ -2626,8 +2626,6 @@ export const en = {
                 "When AI features are used, question content is sent to the third-party AI provider configured by the administrator.",
                 "The administrator is responsible for the instance's security and compliance, including telling its users where data goes.",
             ],
-            consentLabel: "As the administrator of this instance, I have read and agree to the Administrator Agreement and understand that using AI features sends question content to the configured third-party AI provider",
-            consentRequired: "Please read and accept the agreement first",
             upgradeTitle: "The agreement has been updated",
             upgradeDesc: "The agreement changed from {accepted} to {current}. Until you accept again, admin features are unavailable; ordinary users are not affected.",
             changesTitle: "What changed",

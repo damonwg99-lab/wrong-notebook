@@ -33,7 +33,7 @@ const initialize = (body: object) => POST(new Request('http://localhost/api/init
     body: JSON.stringify(body),
     headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '7.7.7.7' },
 }));
-const valid = (token: string) => ({ token, name: '管理员', email: 'owner@example.com', password: 'secret-pass', eulaAccepted: true });
+const valid = (token: string) => ({ token, name: '管理员', email: 'owner@example.com', password: 'secret-pass' });
 const savedConfig = () => JSON.parse(readFileSync(join(configDir, 'app-config.json'), 'utf8'));
 
 beforeAll(() => {
@@ -153,23 +153,10 @@ describe('POST /api/initialize', () => {
         expect(admin).toMatchObject({ name: '管理员', role: 'admin', isActive: true });
         expect(await compare('secret-pass', admin.password)).toBe(true);
         expect(existsSync(tokenFile())).toBe(false);
-        expect(readdirSync(configDir)).toEqual(['app-config.json']);
-        // 管理员同意协议：写入同意状态
-        expect(savedConfig()).toMatchObject({ eula: { acceptedVersion: 'v1', acceptedBy: 'initialize' } });
+        expect(readdirSync(configDir)).toEqual([]);
 
         expect((await initialize({ ...valid(token), email: 'second@example.com' })).status).toBe(409);
         expect(await database.user.count()).toBe(1);
-    });
-
-    it('未勾选同意使用协议时返回 400，不创建管理员', async () => {
-        const token = ensureSetupToken();
-
-        expect((await initialize({ ...valid(token), eulaAccepted: false })).status).toBe(400);
-        const { eulaAccepted: _omitted, ...withoutConsent } = valid(token);
-        expect(_omitted).toBe(true);
-        expect((await initialize(withoutConsent)).status).toBe(400);
-        expect(await database.user.count()).toBe(0);
-        expect(ensureSetupToken()).toBe(token);
     });
 
     it('令牌错误或缺失时拒绝，令牌保留可继续使用', async () => {

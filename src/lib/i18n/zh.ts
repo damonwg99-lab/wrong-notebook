@@ -2625,8 +2625,6 @@ export const zh = {
                 "使用 AI 功能时，题目内容会按管理员的配置发送给其选择的第三方 AI 服务商。",
                 "管理员负责实例的安全与合规，包括告知本实例用户数据的去向。",
             ],
-            consentLabel: "我作为本实例的管理员，已阅读并同意《使用协议》，并知悉使用 AI 功能时题目内容会发送给所配置的第三方 AI 服务商",
-            consentRequired: "请先阅读并同意使用协议",
             upgradeTitle: "使用协议已更新",
             upgradeDesc: "使用协议已从 {accepted} 更新到 {current}。重新同意前，管理功能不可用；普通用户不受影响。",
             changesTitle: "本次变更",

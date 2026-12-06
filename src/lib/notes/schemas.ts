@@ -27,6 +27,7 @@ export const createNoteSchema = z.object({
     sourceErrorItemId: z.string().trim().min(1).nullish(),
     noteDate: noteDate.optional(),
     tagIds: z.array(z.string().trim().min(1)).max(20).optional(),
+    tagNames: z.array(z.string().trim().min(1).max(100)).max(20).optional(),
     images: z.array(noteImageInputSchema).max(9).optional(),
 });
 

@@ -128,6 +128,21 @@ async function validateTags(userId: string, tagIds: string[] | undefined): Promi
     return unique;
 }
 
+async function resolveTagIds(
+    userId: string,
+    tagIds: string[] | undefined,
+    tagNames: string[] | undefined,
+): Promise<string[]> {
+    if (tagIds?.length) return validateTags(userId, tagIds);
+    if (!tagNames?.length) return [];
+    const names = [...new Set(tagNames)];
+    const rows = await prisma.knowledgeTag.findMany({
+        where: { name: { in: names }, OR: [{ isSystem: true }, { userId }] },
+        select: { id: true },
+    });
+    return rows.map((row) => row.id);
+}
+
 async function validateSubject(userId: string, subjectId: string | null | undefined) {
     if (!subjectId) return null;
     const subject = await prisma.subject.findFirst({ where: { id: subjectId, userId } });
@@ -186,6 +201,7 @@ export async function createNote(
         sourceErrorItemId?: string | null;
         noteDate?: Date;
         tagIds?: string[];
+        tagNames?: string[];
         images?: NoteImageInput[];
     },
 ): Promise<NoteDetail> {
@@ -193,7 +209,7 @@ export async function createNote(
         prisma.user.findUnique({ where: { id: userId }, select: { educationStage: true } }),
         validateSubject(userId, input.subjectId),
         validateSource(userId, input.sourceErrorItemId),
-        validateTags(userId, input.tagIds),
+        resolveTagIds(userId, input.tagIds, input.tagNames),
     ]);
     const noteDate = input.noteDate ?? new Date();
     const content = input.content?.trim() ? input.content : NOTE_KIND_META[input.kind].template;
@@ -243,6 +259,7 @@ export async function updateNote(
         sourceErrorItemId?: string | null;
         noteDate?: Date;
         tagIds?: string[];
+        tagNames?: string[];
         images?: NoteImageInput[];
     },
 ): Promise<NoteDetail> {
@@ -251,7 +268,9 @@ export async function updateNote(
     const [subject, sourceItem, tagIds] = await Promise.all([
         input.subjectId !== undefined ? validateSubject(userId, input.subjectId) : Promise.resolve(null),
         input.sourceErrorItemId !== undefined ? validateSource(userId, input.sourceErrorItemId) : Promise.resolve(null),
-        input.tagIds !== undefined ? validateTags(userId, input.tagIds) : Promise.resolve(null),
+        input.tagIds !== undefined || input.tagNames !== undefined
+            ? resolveTagIds(userId, input.tagIds, input.tagNames)
+            : Promise.resolve(null),
     ]);
     const data: Prisma.NoteUpdateInput = {};
     if (input.kind !== undefined) data.kind = input.kind;

@@ -274,6 +274,7 @@ export const en = {
             recordedBy: "Recorded by: {name}",
             me: "Me",
             kind: "Kind",
+            tags: "Tags",
             titleLabel: "Title",
             content: "Content",
             ocrText: "OCR text",

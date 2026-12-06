@@ -274,6 +274,7 @@ export const zh = {
             recordedBy: "记录人：{name}",
             me: "我",
             kind: "类型",
+            tags: "标签",
             titleLabel: "标题",
             content: "正文",
             ocrText: "OCR 原文",

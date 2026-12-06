@@ -74,7 +74,7 @@ export function InitializeForm({ token, onAlreadyInitialized }: InitializeFormPr
     };
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form method="post" onSubmit={handleSubmit} className="space-y-4">
             <p className="text-sm text-muted-foreground">{texts.desc}</p>
             <div className="space-y-2">
                 <label htmlFor="name" className="text-sm font-medium">{texts.name}</label>

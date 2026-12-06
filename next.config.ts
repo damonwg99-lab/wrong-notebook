@@ -32,8 +32,15 @@ export function appShellExtensionPath(value = process.env.APP_SHELL_EXTENSION): 
   return path.startsWith('.') || path.startsWith('/') ? path : `./${path}`;
 }
 
+/** 开发模式下允许访问 Next.js 开发资源的来源，逗号分隔；局域网设备访问时需要包含其地址 */
+const allowedDevOrigins = (process.env.ALLOWED_DEV_ORIGINS ?? '')
+  .split(',')
+  .map((value) => value.trim())
+  .filter(Boolean);
+
 const nextConfig: NextConfig = {
   output: 'standalone',
+  allowedDevOrigins,
   turbopack: {
     resolveAlias: {
       '@wrong-notebook/ai-account': aiAccountExtensionPath(),

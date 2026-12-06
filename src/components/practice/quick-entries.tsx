@@ -27,7 +27,7 @@ export function PracticeQuickEntries() {
                 <Link
                     key={entry.href}
                     href={entry.href}
-                    className="flex items-center gap-3 rounded-2xl border bg-card px-4 py-3 transition-colors hover:bg-accent"
+                    className="flex min-w-0 items-center gap-3 rounded-2xl border bg-card px-4 py-3 transition-colors hover:bg-accent"
                 >
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                         <entry.icon className="h-5 w-5" />

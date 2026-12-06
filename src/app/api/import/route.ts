@@ -12,6 +12,7 @@ import { MAX_BACKUP_IMPORT_BYTES } from "@/lib/backup/limits";
 import { normalizeBackupForImport } from "@/lib/backup/import-parser";
 import { persistBackupMedia } from "@/lib/backup/persist-media";
 import { importBackupData, scheduleImportMasteryEvaluation } from "@/lib/backup/import-writer";
+import "@/lib/backup/register-fork-extensions";
 
 const logger = createLogger('api:import');
 

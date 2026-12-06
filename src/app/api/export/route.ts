@@ -19,6 +19,7 @@ import { sortTagsByParent } from "@/lib/tags/tag-hierarchy";
 import { collectExtensions } from "@/lib/backup-extensions";
 import { BACKUP_VERSION } from "@/lib/backup/format";
 import type { BackupFile } from "@/lib/backup/format";
+import "@/lib/backup/register-fork-extensions";
 
 const logger = createLogger('api:export');
 

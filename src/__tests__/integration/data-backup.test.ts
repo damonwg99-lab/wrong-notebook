@@ -289,7 +289,10 @@ describe('数据导出后再导入（真实 SQLite）', () => {
         expect(backup.customQuestionTypes).toEqual([
             expect.objectContaining({ key: 'custom_1', nameZh: '看图说话', nameEn: 'Picture Writing', isActive: true }),
         ]);
-        expect(backup.extensions).toEqual({});
+        expect(backup.extensions).toMatchObject({
+            vocab: { version: 1, data: { books: [], words: [], reviews: [], knownWords: [] } },
+            notes: { version: 1, data: { notes: [] } },
+        });
         expect(backup.errorItems.find((item: { id: string }) => item.id === 'item-1')?.analysisFigureSvg).toBe(figure);
         expect(backup.paperGroups).toContainEqual(expect.objectContaining({ id: 'group-b', key: 'b', name: 'B卷' }));
         expect(backup.systemTags).toBeDefined();

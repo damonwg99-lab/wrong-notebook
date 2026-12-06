@@ -62,11 +62,11 @@ function mapUser(ctx: BackupImportContext, oldUserId: string): string | undefine
     return ctx.userIdMap(oldUserId);
 }
 
-async function resolveTags(ctx: BackupImportContext, tagIds: string[], tagNames: string[]): Promise<string[]> {
+async function resolveTags(ctx: BackupImportContext, userId: string, tagIds: string[], tagNames: string[]): Promise<string[]> {
     const mapped = tagIds.map((id) => ctx.tagIdMap.get(id)).filter((id): id is string => Boolean(id));
     if (mapped.length === tagIds.length || tagNames.length === 0) return [...new Set(mapped)];
     const rows = await ctx.tx.knowledgeTag.findMany({
-        where: { name: { in: tagNames } },
+        where: { name: { in: tagNames }, OR: [{ isSystem: true }, { userId }] },
         select: { id: true },
     });
     return [...new Set([...mapped, ...rows.map((row) => row.id)])];
@@ -107,10 +107,19 @@ export const vocabBackupExtension: BackupExtension = {
         for (const old of data.books) {
             const userId = mapUser(ctx, old.userId);
             if (!userId) continue;
+            const name = String(old.name ?? '英语生词');
+            const existing = await ctx.tx.vocabBook.findFirst({
+                where: { userId, name },
+                select: { id: true },
+            });
+            if (existing) {
+                bookIdMap.set(old.id, existing.id);
+                continue;
+            }
             const book = await ctx.tx.vocabBook.create({
                 data: {
                     userId,
-                    name: String(old.name ?? '英语生词'),
+                    name,
                     stage: String(old.stage ?? 'primary'),
                     subjectKey: String(old.subjectKey ?? 'english'),
                     gradeSemester: old.gradeSemester == null ? null : String(old.gradeSemester),
@@ -127,10 +136,18 @@ export const vocabBackupExtension: BackupExtension = {
             const userId = mapUser(ctx, old.userId);
             const bookId = bookIdMap.get(old.bookId);
             if (!userId || !bookId) continue;
-            const tagIds = await resolveTags(ctx, old.tagIds ?? [], old.tagNames ?? []);
+            const tagIds = await resolveTags(ctx, userId, old.tagIds ?? [], old.tagNames ?? []);
             const sourceErrorItemId = old.sourceErrorItemId
                 ? ctx.errorItemIdMap.get(old.sourceErrorItemId) ?? null
                 : null;
+            const existingWord = await ctx.tx.vocabWord.findUnique({
+                where: { bookId_lemma: { bookId, lemma: old.lemma } },
+                select: { id: true },
+            });
+            if (existingWord) {
+                wordIdMap.set(old.id, existingWord.id);
+                continue;
+            }
             const word = await ctx.tx.vocabWord.create({
                 data: {
                     bookId,

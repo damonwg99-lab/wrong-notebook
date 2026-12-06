@@ -12,6 +12,7 @@ vi.mock('@/lib/prisma', () => ({ get prisma() { return mocks.database; } }));
 import type { BackupImportContext } from '@/lib/backup-extensions';
 import { BACKUP_EXTENSIONS } from '@/lib/backup-extensions';
 import { notesBackupExtension } from '@/lib/backup/notes-extension';
+import { getNoteImage } from '@/lib/notes/images';
 import { vocabBackupExtension } from '@/lib/backup/vocab-extension';
 import '@/lib/backup/register-fork-extensions';
 
@@ -112,6 +113,66 @@ describe('生词/笔记备份扩展', () => {
         expect(await database.knownWord.count()).toBe(1);
     });
 
+    it('目标库已有同名生词本时复用，不因唯一约束回滚整个备份', async () => {
+        await seedUsers();
+        const sourceBook = await database.vocabBook.create({ data: { id: 'source-book', userId: 'child', name: '英语生词' } });
+        await database.vocabWord.create({
+            data: { id: 'source-word', bookId: sourceBook.id, userId: 'child', lemma: 'run', surface: 'running', meaningZh: '跑' },
+        });
+        const exported = await vocabBackupExtension.export({ userIds: ['child'] }) as { books: Array<Record<string, unknown>>; words: Array<Record<string, unknown>> };
+        await database.vocabWord.deleteMany();
+        await database.vocabBook.deleteMany();
+        const targetBook = await database.vocabBook.create({ data: { id: 'target-book', userId: 'child', name: '英语生词' } });
+        await database.vocabWord.create({ data: { bookId: targetBook.id, userId: 'child', lemma: 'walk', surface: 'walk', meaningZh: '走' } });
+
+        const imported = await vocabBackupExtension.import(importContext(), { version: 1, data: exported });
+        expect(imported).toBeGreaterThan(0);
+        expect(await database.vocabBook.count()).toBe(1);
+        expect(await database.vocabWord.count()).toBe(2);
+        expect(await database.vocabWord.findFirst({ where: { bookId: targetBook.id, lemma: 'run' } })).not.toBeNull();
+    });
+
+    it('笔记备份中的 SVG/非法图片会被跳过，不影响笔记导入', async () => {
+        await seedUsers();
+        const svg = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxzY3JpcHQ+YWxlcnQoMSk8L3NjcmlwdD48L3N2Zz4=';
+        await database.note.create({
+            data: {
+                id: 'note-svg', userId: 'child', kind: 'handout', title: 'SVG',
+                images: { create: [{ id: 'img-svg', ref: svg, mimeType: 'image/svg+xml', order: 0, inline: false }] },
+            },
+        });
+        const exported = await notesBackupExtension.export({ userIds: ['child'] }) as { notes: Array<Record<string, unknown>> };
+        await database.noteImage.deleteMany();
+        await database.note.deleteMany();
+        const imported = await notesBackupExtension.import(importContext(), { version: 1, data: exported });
+        expect(imported).toBe(1);
+        expect(await database.noteImage.count()).toBe(0);
+        const restored = await database.note.findFirstOrThrow();
+        expect(restored.id).toBeTruthy();
+
+        const svgImage = await database.noteImage.create({
+            data: { id: 'img-svg-direct', noteId: restored.id, ref: svg, mimeType: 'image/svg+xml' },
+        });
+        expect(await getNoteImage('child', svgImage.id)).toBeNull();
+    });
+
+    it('标签名称回退不会挂上其他用户的私有标签', async () => {
+        await seedUsers();
+        const ownTag = await database.knowledgeTag.create({ data: { id: 'own-tag', name: '分数', subject: 'math', userId: 'child' } });
+        const book = await database.vocabBook.create({ data: { id: 'tag-book', userId: 'child', name: '英语生词' } });
+        await database.vocabWord.create({
+            data: { id: 'tag-word', bookId: book.id, userId: 'child', lemma: 'run', surface: 'run', meaningZh: '跑', tags: { connect: [{ id: ownTag.id }] } },
+        });
+        const exported = await vocabBackupExtension.export({ userIds: ['child'] }) as { books: Array<Record<string, unknown>>; words: Array<Record<string, unknown>> };
+        await database.vocabWord.deleteMany();
+        await database.vocabBook.deleteMany();
+        await database.knowledgeTag.deleteMany();
+        await database.knowledgeTag.create({ data: { id: 'other-tag', name: '分数', subject: 'math', userId: 'parent' } });
+
+        await vocabBackupExtension.import(importContext(), { version: 1, data: exported });
+        const word = await database.vocabWord.findFirstOrThrow({ where: { lemma: 'run' }, include: { tags: true } });
+        expect(word.tags).toHaveLength(0);
+    });
     it('笔记往返保留来源、标签、记录人，并重写正文图片 token', async () => {
         await seedUsers();
         const tag = await database.knowledgeTag.create({ data: { id: 'tag-2', name: '分数', subject: 'math', isSystem: true } });

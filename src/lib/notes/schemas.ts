@@ -52,6 +52,7 @@ export const noteListQuerySchema = z.object({    q: z.string().trim().max(100).o
 export const noteImageUploadSchema = z.object({
     noteId: z.string().trim().min(1),
     dataUrl: z.string().min(1).max(20 * 1024 * 1024),
+    clientKey: z.string().trim().min(1).max(64).optional(),
     inline: z.boolean().default(false),
     order: z.number().int().min(0).max(9).default(0),
 });

@@ -32,6 +32,7 @@ interface NotebookOption {
     id: string;
     name: string;
     subjectKey: string | null;
+    role?: string;
 }
 
 const DRAFT_KEY = "note-draft:new";
@@ -72,7 +73,9 @@ export function NoteEditor({ note, initialKind = "classroom", onSaved, onCancel 
 
     useEffect(() => {
         apiClient.get<NotebookOption[]>("/api/notebooks")
-            .then((result) => setNotebooks(result.map((item) => ({ id: item.id, name: item.name, subjectKey: item.subjectKey ?? null }))))
+            .then((result) => setNotebooks(result
+                .filter((item) => item.role === undefined || item.role === "owner")
+                .map((item) => ({ id: item.id, name: item.name, subjectKey: item.subjectKey ?? null, role: item.role }))))
             .catch(() => undefined);
     }, []);
 
@@ -139,6 +142,7 @@ export function NoteEditor({ note, initialKind = "classroom", onSaved, onCancel 
             const clientKey = `k${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
             setPending((value) => [...value, { clientKey, dataUrl, inline: false }]);
         }
+        markDirty();
     };
 
     const insertImage = (token: string) => {
@@ -217,7 +221,7 @@ export function NoteEditor({ note, initialKind = "classroom", onSaved, onCancel 
     return (
         <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-                <select value={kind} onChange={(event) => setKind(event.target.value as NoteKind)} className="h-9 rounded-md border bg-transparent px-2 text-sm">
+                <select value={kind} onChange={(event) => { setKind(event.target.value as NoteKind); markDirty(); }} className="h-9 rounded-md border bg-transparent px-2 text-sm">
                     {NOTE_KINDS.map((item) => <option key={item} value={item}>{t.notes.kinds[item]}</option>)}
                 </select>
                 <Input value={title} onChange={(event) => { setTitle(event.target.value); markDirty(); }} placeholder={t.notes.titlePlaceholder} className="min-w-0 flex-1" />

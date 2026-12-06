@@ -68,7 +68,7 @@ export async function extractCandidates(
     const candidates = buildCandidates({
         text: rawText,
         tokens,
-        lookups,
+        lookups: new Map([...lookups].filter(([, lookup]) => lookup.isCore)),
         knownLemmas: new Set(known.map((row) => row.lemma)),
         existingLemmas: new Set(existing.map((row) => row.lemma)),
         stage: user?.educationStage || 'primary',
@@ -98,11 +98,11 @@ export async function bulkAddWords(
     if (!book) throw new VocabNotFoundError('生词本不存在');
     const tagIds = await validateTags(userId, input.tagIds);
     if (input.sourceErrorItemId) {
-        const item = await prisma.errorItem.findFirst({
-            where: { id: input.sourceErrorItemId, userId },
-            select: { id: true },
+        const item = await prisma.errorItem.findUnique({
+            where: { id: input.sourceErrorItemId },
+            select: errorItemAccessSelect(userId),
         });
-        if (!item) throw new VocabNotFoundError('来源错题不存在');
+        if (!item || !resolveErrorItemRole(userId, item)) throw new VocabNotFoundError('来源错题不存在');
     }
 
     const unique = new Map<string, BulkVocabWordInput>();

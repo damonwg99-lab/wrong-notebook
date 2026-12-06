@@ -117,12 +117,16 @@ export async function getNoteImage(
     if (isMediaRef(image.ref)) {
         const loaded = await getMediaStorage().get(image.ref);
         if (!loaded) return null;
-        return { buffer: loaded.buffer, mimeType: loaded.mimeType };
+        const mimeType = normalizeAllowedMimeType(loaded.mimeType);
+        return mimeType ? { buffer: loaded.buffer, mimeType } : null;
     }
     if (isDataUrl(image.ref)) {
         const parsed = parseDataUrl(image.ref);
         if (!parsed) return null;
-        return { buffer: Buffer.from(parsed.base64, 'base64'), mimeType: parsed.mimeType };
+        const mimeType = normalizeAllowedMimeType(parsed.mimeType);
+        return mimeType
+            ? { buffer: Buffer.from(parsed.base64, 'base64'), mimeType }
+            : null;
     }
     return null;
 }

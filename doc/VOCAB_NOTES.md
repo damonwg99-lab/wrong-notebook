@@ -76,6 +76,7 @@ npm run seed:dictionary -- --full --file ./data/ecdict-full.ndjson.gz
 导出备份会包含 `extensions.vocab` 和 `extensions.notes`：
 
 - 生词本、单词、复习日志、已知词、知识点标签。
-- 笔记、来源、记录人、标签、图片（导出为 data URL，备份文件会明显变大）。
+- 笔记、来源、记录人、标签、图片（导出为 data URL，备份文件会明显变大；单次备份的笔记图片预算约 64MB，超出部分会跳过并在扩展数据中标记 `imagesOmitted`）。
+- 备份图片只接受 PNG/JPEG/WebP/GIF；SVG/PDF 等非位图会被拒绝。
 - 导入时重新生成 ID，并重写正文中的 `note-image:` token；映射不到的用户/学科/错题/标签会降级为 null 或回退归属账号。
 - 旧版备份没有 `extensions` 时正常导入，生词/笔记为空。

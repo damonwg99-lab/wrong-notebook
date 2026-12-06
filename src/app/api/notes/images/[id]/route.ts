@@ -20,7 +20,9 @@ export const GET = withUser(async (_req: Request, { user, params }: RouteContext
                 'Content-Type': image.mimeType,
                 'Content-Length': String(image.buffer.byteLength),
                 'Cache-Control': 'private, max-age=31536000, immutable',
+                'Content-Disposition': 'inline; filename="note-image"',
                 'X-Content-Type-Options': 'nosniff',
+                'Content-Security-Policy': "default-src 'none'; sandbox",
             },
         });
     } catch (error) {

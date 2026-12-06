@@ -1,7 +1,8 @@
 import "server-only";
 
-import { endOfDay } from 'date-fns';
 import type { VocabWord } from '@prisma/client';
+import { getAppTimeZone } from '@/lib/config';
+import { getDayRange } from '@/lib/date-time';
 import { prisma } from '@/lib/prisma';
 import { reviewVocabCard, toVocabCardState } from './scheduler';
 import type { ReviewRating } from './scheduler';
@@ -34,16 +35,25 @@ export async function getDueQueue(
         select: { id: true, newPerDay: true },
     });
     const now = new Date();
-    const dueCutoff = endOfDay(now);
+    const dayRange = getDayRange(now, getAppTimeZone());
 
     let newCount = 0;
     const newWords: Array<VocabWord & { book: { name: string } }> = [];
     for (const book of books) {
+        const introducedToday = await prisma.vocabWord.count({
+            where: {
+                userId,
+                bookId: book.id,
+                reps: 1,
+                lastReviewedAt: { gte: dayRange.start, lt: dayRange.end },
+            },
+        });
+        const remaining = Math.max(0, book.newPerDay - introducedToday);
         const rows = await prisma.vocabWord.findMany({
             where: { userId, bookId: book.id, status: 'new' },
             include: options.countOnly ? undefined : { book: { select: { name: true } } },
             orderBy: { createdAt: 'asc' },
-            take: book.newPerDay,
+            take: remaining,
         });
         newCount += rows.length;
         if (!options.countOnly) newWords.push(...rows as typeof newWords);
@@ -53,7 +63,7 @@ export async function getDueQueue(
         userId,
         ...(options.bookId ? { bookId: options.bookId } : {}),
         status: { in: DUE_STATUSES },
-        dueAt: { lte: dueCutoff },
+        dueAt: { lt: dayRange.end },
     };
     const dueCount = await prisma.vocabWord.count({ where: dueWhere });
     if (options.countOnly) {

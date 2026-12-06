@@ -99,6 +99,7 @@ export default function NoteDetailPage() {
                 <span>{new Date(note.noteDate).toLocaleDateString()}</span>
                 {note.createdByName && <span>{t.notes.recordedBy.replace("{name}", note.createdByName)}</span>}
             </div>
+            <h1 className="hidden text-2xl font-bold print:block">{note.title}</h1>
             {note.tags.length > 0 && (
                 <div className="flex flex-wrap gap-1">
                     {note.tags.map((tag) => <Badge key={tag.id} variant="outline">{tag.name}</Badge>)}

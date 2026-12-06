@@ -58,6 +58,13 @@ interface NoteRowForDto {
     subjectKey: string | null;
     noteDate: Date;
     createdByUserId: string | null;
+    tags: Array<{ id: string; name: string }>;
+    images: Array<{ id: string; mimeType: string | null; width: number | null; height: number | null; order: number; inline: boolean }>;
+    createdBy: { name: string | null; email: string } | null;
+    user: { name: string | null; email: string };
+}
+
+interface NoteDetailRow extends NoteRowForDto {
     content: string;
     ocrText: string | null;
     sourceDate: Date | null;
@@ -66,13 +73,9 @@ interface NoteRowForDto {
     stage: string;
     gradeSemester: string | null;
     updatedAt: Date;
-    tags: Array<{ id: string; name: string }>;
-    images: Array<{ id: string; mimeType: string | null; width: number | null; height: number | null; order: number; inline: boolean }>;
-    createdBy: { name: string | null; email: string } | null;
-    user: { name: string | null; email: string };
 }
 
-const noteInclude = {
+const noteRelations = {
     tags: { select: { id: true, name: true } },
     images: {
         select: { id: true, mimeType: true, width: true, height: true, order: true, inline: true },
@@ -80,7 +83,31 @@ const noteInclude = {
     },
     createdBy: { select: { name: true, email: true } },
     user: { select: { name: true, email: true } },
-} satisfies Prisma.NoteInclude;
+} satisfies Prisma.NoteSelect;
+
+const noteListSelect = {
+    id: true,
+    title: true,
+    kind: true,
+    sourceType: true,
+    sourceLabel: true,
+    subjectKey: true,
+    noteDate: true,
+    createdByUserId: true,
+    ...noteRelations,
+} satisfies Prisma.NoteSelect;
+
+const noteDetailSelect = {
+    ...noteListSelect,
+    content: true,
+    ocrText: true,
+    sourceDate: true,
+    sourceErrorItemId: true,
+    subjectId: true,
+    stage: true,
+    gradeSemester: true,
+    updatedAt: true,
+} satisfies Prisma.NoteSelect;
 
 function imageUrl(id: string): string {
     return `/api/notes/images/${id}`;
@@ -102,7 +129,7 @@ function toListItem(row: NoteRowForDto): NoteListItem {
     };
 }
 
-function toDetail(row: NoteRowForDto): NoteDetail {
+function toDetail(row: NoteDetailRow): NoteDetail {
     return {
         ...toListItem(row),
         content: row.content,
@@ -168,7 +195,7 @@ export async function listNotes(
     const [rows, total] = await Promise.all([
         prisma.note.findMany({
             where,
-            include: noteInclude,
+            select: noteListSelect,
             orderBy: [{ noteDate: 'desc' }, { createdAt: 'desc' }],
             skip: (input.page - 1) * input.pageSize,
             take: input.pageSize,
@@ -179,7 +206,7 @@ export async function listNotes(
 }
 
 export async function getNote(userId: string, noteId: string): Promise<NoteDetail> {
-    const row = await prisma.note.findFirst({ where: { id: noteId, userId }, include: noteInclude });
+    const row = await prisma.note.findFirst({ where: { id: noteId, userId }, select: noteDetailSelect });
     if (!row) throw new NoteNotFoundError('笔记不存在');
     return toDetail(row);
 }
@@ -240,7 +267,14 @@ export async function createNote(
             ...(tagIds.length ? { tags: { connect: tagIds.map((id) => ({ id })) } } : {}),
         },
     });
-    if (input.images?.length) await saveNoteImages(userId, note.id, input.images);
+    if (input.images?.length) {
+        try {
+            await saveNoteImages(userId, note.id, input.images);
+        } catch (error) {
+            await prisma.note.delete({ where: { id: note.id } }).catch(() => undefined);
+            throw error;
+        }
+    }
     return getNote(userId, note.id);
 }
 

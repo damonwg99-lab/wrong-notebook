@@ -1,5 +1,5 @@
 import React from 'react';
-import ReactMarkdown from 'react-markdown';
+import ReactMarkdown, { defaultUrlTransform } from 'react-markdown';
 import remarkMath from 'remark-math';
 import remarkGfm from 'remark-gfm';
 import rehypeKatex from 'rehype-katex';
@@ -28,11 +28,12 @@ export function MarkdownRenderer({ content, className = '', resolveImageSrc }: M
             <ReactMarkdown
                 remarkPlugins={[remarkMath, remarkGfm]}
                 rehypePlugins={[rehypeKatex]}
-                urlTransform={(url) => (
-                    url.startsWith('note-image:') && resolveImageSrc
-                        ? (resolveImageSrc(url) ?? url)
-                        : url
-                )}
+                urlTransform={(url) => {
+                    if (url.startsWith('note-image:') || url.startsWith('note-image-temp:')) {
+                        return resolveImageSrc?.(url) ?? url;
+                    }
+                    return defaultUrlTransform(url);
+                }}
                 components={{
                     // 自定义样式
                     h1: ({ node, ...props }) => <h1 className="text-2xl font-bold mt-6 mb-4" {...props} />,

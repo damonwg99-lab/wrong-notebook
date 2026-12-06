@@ -3,6 +3,10 @@ import "server-only";
 import type { BackupExtension, BackupImportContext } from '@/lib/backup-extensions';
 import { prisma } from '@/lib/prisma';
 import { persistImageValue, resolveImageToDataUrl } from '@/lib/media/persist';
+import { isDataUrl, isMediaRef, normalizeAllowedMimeType, parseDataUrl } from '@/lib/media/refs';
+import { createLogger } from '@/lib/logger';
+
+const logger = createLogger('backup:notes');
 
 interface NoteImageExport {
     id: string;
@@ -34,7 +38,11 @@ interface NoteExport {
     tagIds: string[];
     tagNames: string[];
     images: NoteImageExport[];
+    imagesOmitted?: boolean;
 }
+
+/** 单次备份里笔记图片的 data URL 预算，避免导出文件超过导入上限。 */
+const MAX_EXPORT_IMAGE_BYTES = 64 * 1024 * 1024;
 
 interface NotesExportData {
     notes: NoteExport[];
@@ -57,10 +65,30 @@ function rewriteImageTokens(content: string, imageIdMap: ReadonlyMap<string, str
     });
 }
 
-async function resolveTags(ctx: BackupImportContext, tagIds: string[], tagNames: string[]): Promise<string[]> {
+/** 备份里的图片引用必须是受支持的位图；拒绝 SVG/PDF 等可执行或非图片内容。 */
+function isSafeImageRef(ref: unknown): ref is string {
+    if (typeof ref !== 'string' || !ref) return false;
+    if (isMediaRef(ref)) return true;
+    if (!isDataUrl(ref)) return false;
+    const parsed = parseDataUrl(ref);
+    return Boolean(parsed && normalizeAllowedMimeType(parsed.mimeType));
+}
+
+function safeMimeType(ref: string, mimeType: string | null): string | null {
+    if (isDataUrl(ref)) {
+        const parsed = parseDataUrl(ref);
+        return parsed ? normalizeAllowedMimeType(parsed.mimeType) : null;
+    }
+    return mimeType ? normalizeAllowedMimeType(mimeType) : null;
+}
+
+async function resolveTags(ctx: BackupImportContext, userId: string, tagIds: string[], tagNames: string[]): Promise<string[]> {
     const mapped = tagIds.map((id) => ctx.tagIdMap.get(id)).filter((id): id is string => Boolean(id));
     if (mapped.length === tagIds.length || tagNames.length === 0) return [...new Set(mapped)];
-    const rows = await ctx.tx.knowledgeTag.findMany({ where: { name: { in: tagNames } }, select: { id: true } });
+    const rows = await ctx.tx.knowledgeTag.findMany({
+        where: { name: { in: tagNames }, OR: [{ isSystem: true }, { userId }] },
+        select: { id: true },
+    });
     return [...new Set([...mapped, ...rows.map((row) => row.id)])];
 }
 
@@ -76,22 +104,37 @@ export const notesBackupExtension: BackupExtension = {
             },
             orderBy: { noteDate: 'asc' },
         });
-        return {
-            notes: await Promise.all(notes.map(async ({ tags, images, ...note }) => ({
-                ...note,
-                tagIds: tags.map((tag) => tag.id),
-                tagNames: tags.map((tag) => tag.name),
-                images: await Promise.all(images.map(async (image) => ({
+        let imageBytes = 0;
+        const exported: NoteExport[] = [];
+        for (const { tags, images, ...note } of notes) {
+            const exportedImages: NoteImageExport[] = [];
+            let imagesOmitted = false;
+            for (const image of images) {
+                const ref = (await resolveImageToDataUrl(image.ref)) ?? image.ref;
+                if (imageBytes + ref.length > MAX_EXPORT_IMAGE_BYTES) {
+                    imagesOmitted = true;
+                    continue;
+                }
+                imageBytes += ref.length;
+                exportedImages.push({
                     id: image.id,
-                    ref: (await resolveImageToDataUrl(image.ref)) ?? image.ref,
+                    ref,
                     mimeType: image.mimeType,
                     width: image.width,
                     height: image.height,
                     order: image.order,
                     inline: image.inline,
-                }))),
-            }))),
-        } satisfies NotesExportData;
+                });
+            }
+            exported.push({
+                ...note,
+                tagIds: tags.map((tag) => tag.id),
+                tagNames: tags.map((tag) => tag.name),
+                images: exportedImages,
+                ...(imagesOmitted ? { imagesOmitted: true } : {}),
+            });
+        }
+        return { notes: exported } satisfies NotesExportData;
     },
     async import(ctx, payload) {
         const data = payload.data as NotesExportData;
@@ -103,7 +146,7 @@ export const notesBackupExtension: BackupExtension = {
             const subjectId = old.subjectId ? ctx.subjectIdMap.get(old.subjectId) ?? null : null;
             const sourceErrorItemId = old.sourceErrorItemId ? ctx.errorItemIdMap.get(old.sourceErrorItemId) ?? null : null;
             const createdByUserId = old.createdByUserId ? ctx.userIdMap(old.createdByUserId) ?? userId : userId;
-            const tagIds = await resolveTags(ctx, old.tagIds ?? [], old.tagNames ?? []);
+            const tagIds = await resolveTags(ctx, userId, old.tagIds ?? [], old.tagNames ?? []);
             const created = await ctx.tx.note.create({
                 data: {
                     userId,
@@ -125,20 +168,28 @@ export const notesBackupExtension: BackupExtension = {
                 },
             });
             const imageIdMap = new Map<string, string>();
-            for (const image of old.images ?? []) {
-                const ref = await persistImageValue(image.ref);
-                const saved = await ctx.tx.noteImage.create({
-                    data: {
-                        noteId: created.id,
-                        ref,
-                        mimeType: image.mimeType,
-                        width: image.width,
-                        height: image.height,
-                        order: image.order ?? 0,
-                        inline: image.inline ?? false,
-                    },
-                });
-                imageIdMap.set(image.id, saved.id);
+            for (const image of (old.images ?? []).slice(0, 9)) {
+                if (!isSafeImageRef(image.ref)) {
+                    logger.warn({ noteId: old.id }, 'Skipping unsupported backup note image');
+                    continue;
+                }
+                try {
+                    const ref = await persistImageValue(image.ref);
+                    const saved = await ctx.tx.noteImage.create({
+                        data: {
+                            noteId: created.id,
+                            ref,
+                            mimeType: safeMimeType(image.ref, image.mimeType),
+                            width: image.width,
+                            height: image.height,
+                            order: image.order ?? 0,
+                            inline: image.inline ?? false,
+                        },
+                    });
+                    imageIdMap.set(image.id, saved.id);
+                } catch (error) {
+                    logger.warn({ error, noteId: old.id }, 'Skipping failed backup note image');
+                }
             }
             if (imageIdMap.size > 0 && old.content) {
                 const content = rewriteImageTokens(old.content, imageIdMap);

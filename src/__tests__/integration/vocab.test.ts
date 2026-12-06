@@ -184,6 +184,28 @@ describe('生词本与单词 service', () => {
         })).rejects.toBeInstanceOf(VocabValidationError);
     });
 
+    it('共享错题本里的错题可以作为生词来源', async () => {
+        await seedUsers();
+        const book = await createBook('user-a', { name: 'A 的书' });
+        const sharedSubject = await database.subject.create({
+            data: { id: 'subject-shared', name: '英语', userId: 'user-b', subjectKey: 'english' },
+        });
+        await database.notebookShare.create({
+            data: { subjectId: sharedSubject.id, memberId: 'user-a', invitedById: 'user-b', role: 'edit', status: 'active' },
+        });
+        const item = await database.errorItem.create({
+            data: { id: 'item-shared', userId: 'user-b', subjectId: sharedSubject.id, originalImageUrl: 'img', questionText: 'He is running.' },
+        });
+        const word = await createWord('user-a', {
+            bookId: book.id,
+            lemma: 'run',
+            surface: 'running',
+            meaningZh: '跑',
+            sourceErrorItemId: item.id,
+        });
+        expect(word.sourceErrorItemId).toBe(item.id);
+    });
+
     it('更新与删除单词', async () => {
         await seedUsers();
         const book = await createBook('user-a', { name: 'A 的书' });
@@ -278,6 +300,12 @@ describe('生词本与单词 service', () => {
         const countOnly = await getDueQueue('user-a', { bookId: book.id, countOnly: true });
         expect(countOnly.words).toEqual([]);
         expect(countOnly.total).toBe(3);
+
+        // 复习完今天的新词额度后，刷新不应继续出现下一批新词
+        for (const word of first.words) await submitReview('user-a', word.id, 'good');
+        const afterReview = await getDueQueue('user-a', { bookId: book.id });
+        expect(afterReview.newCount).toBe(0);
+        expect(afterReview.words.filter((word) => word.status === 'new')).toHaveLength(0);
     });
 
     it('提交评分更新到期、状态和复习日志，并拒绝跨用户', async () => {

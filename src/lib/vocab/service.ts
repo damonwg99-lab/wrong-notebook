@@ -1,8 +1,10 @@
 import "server-only";
 
-import { endOfDay } from 'date-fns';
 import type { Prisma, VocabBook, VocabWord } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { getAppTimeZone } from '@/lib/config';
+import { getDayRange } from '@/lib/date-time';
+import { errorItemAccessSelect, resolveErrorItemRole } from '@/lib/notebook-access';
 import { VocabConflictError, VocabNotFoundError, VocabValidationError } from './errors';
 
 const DEFAULT_BOOK_NAME = '英语生词';
@@ -34,6 +36,7 @@ export async function listBooks(userId: string): Promise<VocabBookSummary[]> {
         include: { _count: { select: { words: true } } },
         orderBy: { createdAt: 'asc' },
     });
+    const dayRange = getDayRange(new Date(), getAppTimeZone());
     const [newCounts, dueCounts] = await Promise.all([
         prisma.vocabWord.groupBy({
             by: ['bookId'],
@@ -45,7 +48,7 @@ export async function listBooks(userId: string): Promise<VocabBookSummary[]> {
             where: {
                 userId,
                 status: { in: DUE_STATUSES },
-                dueAt: { lte: endOfDay(new Date()) },
+                dueAt: { lt: dayRange.end },
             },
             _count: { _all: true },
         }),
@@ -173,11 +176,11 @@ export async function validateTags(userId: string, tagIds: string[] | undefined)
 
 async function validateSourceErrorItem(userId: string, errorItemId: string | null | undefined): Promise<void> {
     if (!errorItemId) return;
-    const item = await prisma.errorItem.findFirst({
-        where: { id: errorItemId, userId },
-        select: { id: true },
+    const item = await prisma.errorItem.findUnique({
+        where: { id: errorItemId },
+        select: errorItemAccessSelect(userId),
     });
-    if (!item) throw new VocabNotFoundError('来源错题不存在');
+    if (!item || !resolveErrorItemRole(userId, item)) throw new VocabNotFoundError('来源错题不存在');
 }
 
 export async function createWord(

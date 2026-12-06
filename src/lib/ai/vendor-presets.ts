@@ -202,6 +202,16 @@ export const VENDOR_PRESETS = {
         consoleUrl: 'https://openrouter.ai',
         docs: { intl: 'https://openrouter.ai/docs/quickstart', apiKey: 'https://openrouter.ai/docs/api-reference/authentication', models: 'https://openrouter.ai/models' },
     },
+    // OpenCode Go 订阅：OpenAI 兼容接口，模型 id 直接用裸名（如 deepseek-v4.1-flash，不要加 opencode-go/ 前缀）
+    'opencode-go': {
+        name: 'OpenCode Go',
+        nameEn: 'OpenCode Go',
+        baseUrl: 'https://opencode.ai/zen/go/v1',
+        model: 'deepseek-v4.1-flash',
+        envPrefix: 'OPENCODE_GO',
+        consoleUrl: 'https://opencode.ai/auth',
+        docs: { cn: 'https://opencode.ai/zh/docs/console/go/', intl: 'https://opencode.ai/docs/console/go/', apiKey: 'https://opencode.ai/auth', models: 'https://opencode.ai/zen/go/v1/models' },
+    },
 } as const satisfies Record<string, VendorPreset>;
 
 export type VendorProviderId = keyof typeof VENDOR_PRESETS;

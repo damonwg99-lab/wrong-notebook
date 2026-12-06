@@ -58,7 +58,7 @@ Everything can also be configured under Settings after signing in, or through `.
 | `AI_PROVIDER` | AI provider, default `minimax` |
 | `<PROVIDER>_API_KEY` | API key for that provider |
 
-For an OpenAI-compatible service such as opencode go:
+For an OpenAI-compatible service:
 
 ```env
 AI_PROVIDER="openai"
@@ -66,6 +66,16 @@ OPENAI_BASE_URL="https://<endpoint>/v1"
 OPENAI_API_KEY="<your key>"
 OPENAI_MODEL="<model>"
 ```
+
+OpenCode Go is built in; copy the API key from its console:
+
+```env
+AI_PROVIDER="opencode-go"
+OPENCODE_GO_API_KEY="sk-..."
+OPENCODE_GO_MODEL="deepseek-v4.1-flash"
+```
+
+You can also pick "OpenCode Go" under Settings → AI and paste the key there.
 
 ## Data and privacy
 

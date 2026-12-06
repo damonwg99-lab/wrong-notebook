@@ -157,6 +157,7 @@ function inferModelLevels(provider: AiProviderId, model: string): readonly Think
         provider === 'openai' ||
         provider === 'openai-responses' ||
         provider === 'openrouter' ||
+        provider === 'opencode-go' ||
         provider === 'siliconflow' ||
         provider === 'siliconflow-global' ||
         provider === 'hunyuan'

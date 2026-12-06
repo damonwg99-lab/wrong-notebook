@@ -58,7 +58,7 @@ node scripts/package/build.mjs desktop --win --x64
 | `AI_PROVIDER` | AI 提供商，默认 `minimax` |
 | `<提供商>_API_KEY` | 对应提供商的 API Key |
 
-使用 OpenAI 兼容的第三方服务（例如 opencode go）：
+使用 OpenAI 兼容的第三方服务：
 
 ```env
 AI_PROVIDER="openai"
@@ -66,6 +66,16 @@ OPENAI_BASE_URL="https://<服务地址>/v1"
 OPENAI_API_KEY="<你的 key>"
 OPENAI_MODEL="<模型名>"
 ```
+
+内置了 OpenCode Go 渠道，订阅后复制控制台的 API Key 即可：
+
+```env
+AI_PROVIDER="opencode-go"
+OPENCODE_GO_API_KEY="sk-..."
+OPENCODE_GO_MODEL="deepseek-v4.1-flash"
+```
+
+也可以在「设置 → AI 设置」里直接选择「OpenCode Go」并填入 Key。
 
 ## 数据与隐私
 

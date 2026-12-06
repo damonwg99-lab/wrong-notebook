@@ -63,6 +63,7 @@ const EXPECTED: Record<VendorProviderId, { baseUrl: string; model: string }> = {
     'openai-responses': { baseUrl: 'https://api.openai.com/v1', model: 'gpt-6.2-sol' },
     xai: { baseUrl: 'https://api.x.ai/v1', model: 'grok-4.7' },
     openrouter: { baseUrl: 'https://openrouter.ai/api/v1', model: 'openrouter/auto' },
+    'opencode-go': { baseUrl: 'https://opencode.ai/zen/go/v1', model: 'deepseek-v4.1-flash' },
 };
 
 const adminSession = { user: { id: 'admin-1', email: 'admin@localhost', role: 'admin' }, expires: '2099-01-01' };

@@ -31,6 +31,8 @@ describe('PWA', () => {
         const matcher = new RegExp(`^${config.matcher[0]}$`);
         expect(matcher.test('/sw.js')).toBe(false);
         expect(matcher.test('/offline.html')).toBe(false);
+        expect(matcher.test('/katex/katex.min.css')).toBe(false);
+        expect(matcher.test('/banks/index.json')).toBe(false);
         expect(matcher.test('/notebooks')).toBe(true);
     });
 

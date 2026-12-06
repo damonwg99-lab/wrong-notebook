@@ -1,7 +1,6 @@
 "use client";
 
 import { apiClient } from "@/lib/api-client";
-import { firstInSession, trackEvent } from "@/lib/telemetry/client";
 import { isTtsMode } from "@/lib/tts/constants";
 import type { TtsMode } from "@/lib/tts/constants";
 
@@ -22,14 +21,6 @@ function getSpeechInfo(): Promise<{ mode: SpeechMode; ttsMode: TtsMode | null }>
         }))
         .catch(() => ({ mode: "browser" as SpeechMode, ttsMode: null }));
     return modePromise;
-}
-
-/** 匿名埋点：开始朗读时记录所用的朗读方式，每个会话每种方式只记一次 */
-export function trackTtsUsed(): void {
-    getSpeechInfo().then(({ mode, ttsMode }) => {
-        const value = mode === "browser" ? "browser" : ttsMode;
-        if (value && firstInSession(`tts:${value}`)) trackEvent("tts_used", { mode: value });
-    }).catch(() => undefined);
 }
 
 /** 当前的朗读方式（整页只查询一次）；未登录或查询失败时用浏览器语音 */

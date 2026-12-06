@@ -1,8 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
-import { trackError } from "@/lib/telemetry/client";
-
 interface GlobalErrorProps {
     error: Error & { digest?: string };
     reset: () => void;
@@ -12,11 +9,7 @@ interface GlobalErrorProps {
  * 根布局本身出错时的兜底页面：此时 Providers 与语言上下文都不可用，
  * 必须自带 <html><body>，中英文案静态内联，样式不依赖全局 CSS
  */
-export default function GlobalError({ error, reset }: GlobalErrorProps) {
-    useEffect(() => {
-        trackError({ kind: "boundary", scope: "app.global", error });
-    }, [error]);
-
+export default function GlobalError({ reset }: GlobalErrorProps) {
     return (
         <html lang="zh-CN">
             <body style={{ margin: 0, fontFamily: "system-ui, -apple-system, sans-serif", background: "#fff", color: "#111" }}>

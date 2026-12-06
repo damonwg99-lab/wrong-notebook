@@ -19,6 +19,8 @@
 
 # pdfjs 静态资源（构建前由 scripts/copy-pdfjs-assets.mjs 从 pdfjs-dist 复制）
 /public/pdfjs/
+# katex 静态资源（构建前由 scripts/copy-katex-assets.mjs 从 katex 复制）
+/public/katex/
 
 # production
 /build
@@ -53,6 +55,7 @@ next-env.d.ts
 
 # App config (contains secrets)
 /config/app-config.json
+/config/setup-token
 /config/minimax-code.json
 /config/background-tasks.json
 /config/tts-cache/
@@ -67,6 +70,8 @@ dist-scripts
 # Local Database
 *.db
 *.db-journal
+*.db-shm
+*.db-wal
 *.sqlite
 *.sqlite-journal
 

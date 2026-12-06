@@ -12,10 +12,6 @@ export async function register() {
             const { startCheckinScheduler } = await import('./lib/minimax-code/checkin');
             startCheckinScheduler();
 
-            // 匿名遥测：过期记录清理（与开关状态无关）
-            const { startTelemetryScheduler } = await import('./lib/telemetry/scheduler');
-            startTelemetryScheduler();
-
             // 识别任务与批次：按保留期定期清理，不依赖用户打开识别任务页
             const { startImportCleanupScheduler } = await import('./lib/import/import-cleanup');
             startImportCleanupScheduler();

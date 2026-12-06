@@ -57,6 +57,6 @@ jobs:
           body: |
             ${{ steps.changelog.outputs.changelog }}
 
-            [Code signing policy](https://github.com/margrop/wrong-notebook/blob/main/doc/CODE_SIGNING.en.md) · [Privacy policy](https://github.com/margrop/wrong-notebook/blob/main/doc/PRIVACY.en.md)
+            [Code signing policy](https://github.com/damonwg99-lab/wrong-notebook/blob/main/doc/CODE_SIGNING.en.md) · [Privacy policy](https://github.com/damonwg99-lab/wrong-notebook/blob/main/doc/PRIVACY.en.md)
           prerelease: ${{ steps.is_release.outputs.prerelease == 'true' }}
           generate_release_notes: false

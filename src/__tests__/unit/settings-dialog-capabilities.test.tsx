@@ -64,9 +64,6 @@ vi.mock("@/lib/api-client", () => ({
 vi.mock("@/lib/frontend-logger", () => ({
     frontendLogger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
 }));
-vi.mock("@/lib/telemetry/client", () => ({
-    trackEvent: vi.fn(),
-}));
 // 简化子组件，避免无关网络请求
 vi.mock("@/components/admin/user-management", () => ({ UserManagement: () => <div data-testid="user-mgmt" /> }));
 vi.mock("@/components/settings/about-settings", () => ({ AboutSettings: () => <div /> }));
@@ -83,7 +80,6 @@ vi.mock("@/components/settings/general-settings", () => ({ GeneralSettings: () =
 vi.mock("@/components/settings/paper-group-settings", () => ({ PaperGroupSettings: () => <div /> }));
 vi.mock("@/components/settings/question-type-settings", () => ({ QuestionTypeSettings: () => <div /> }));
 vi.mock("@/components/settings/prompt-settings", () => ({ PromptSettings: () => <div /> }));
-vi.mock("@/components/settings/telemetry/telemetry-settings", () => ({ TelemetrySettings: () => <div /> }));
 vi.mock("@/components/settings/tts-settings", () => ({ TtsSettings: () => <div /> }));
 
 import { SettingsDialog } from "@/components/settings-dialog";

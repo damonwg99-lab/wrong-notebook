@@ -1,6 +1,6 @@
 /**
  * 真题库包与索引的解析、校验（纯函数，前后端共用）。
- * 包格式见共享仓库 margrop/wrong-notebook-question-bank 的 schema/question-bank.schema.json。
+ * 包格式见本目录 types.ts 中的 BANK_FORMAT / BANK_INDEX_FORMAT 定义。
  */
 import { z } from "zod";
 import { isNotebookStage, isNotebookSubject } from "@/lib/notebook-scope";

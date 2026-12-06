@@ -30,7 +30,6 @@ import { GeneralSettings } from "@/components/settings/general-settings";
 import { PaperGroupSettings } from "@/components/settings/paper-group-settings";
 import { QuestionTypeSettings } from "@/components/settings/question-type-settings";
 import { PromptSettings } from "@/components/settings/prompt-settings";
-import { TelemetrySettings } from "@/components/settings/telemetry/telemetry-settings";
 import { TtsSettings } from "@/components/settings/tts-settings";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useQuestionNumbering } from "@/contexts/QuestionNumberingContext";
@@ -42,8 +41,6 @@ import { DEFAULT_TIME_ZONE } from "@/lib/date-time";
 import { DEFAULT_QUESTION_NUMBERING, isQuestionNumbering } from "@/lib/seq-no/seq-no-format";
 import { toast } from "@/lib/feedback";
 import { frontendLogger } from "@/lib/frontend-logger";
-import { trackEvent } from "@/lib/telemetry/client";
-import type { SettingsSection } from "@/lib/telemetry/schema";
 import type { AppConfig } from "@/types/api";
 
 interface SettingsTabProps {
@@ -97,7 +94,7 @@ export function SettingsDialog() {
         }
     }, [open, fetchSettings]);
 
-    const handleSaveSettings = async (section: SettingsSection) => {
+    const handleSaveSettings = async () => {
         const validationError = validateAiConfig(config, t);
         if (validationError) {
             toast.error(validationError);
@@ -111,7 +108,6 @@ export function SettingsDialog() {
             setTimeZone(updated.timeZone || DEFAULT_TIME_ZONE);
             setNumbering(isQuestionNumbering(updated.questionNumbering) ? updated.questionNumbering : DEFAULT_QUESTION_NUMBERING);
             toast.success(t.settings?.messages?.saved || "Settings saved");
-            trackEvent("settings_changed", { section });
             // 保存成功后滚动到顶部，方便关闭对话框
             dialogContentRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
         } catch (error) {
@@ -122,8 +118,8 @@ export function SettingsDialog() {
         }
     };
 
-    const saveButton = (label: string, section: SettingsSection) => (
-        <Button onClick={() => handleSaveSettings(section)} disabled={saving} className="w-full">
+    const saveButton = (label: string) => (
+        <Button onClick={() => handleSaveSettings()} disabled={saving} className="w-full">
             {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {label}
         </Button>
@@ -167,7 +163,7 @@ export function SettingsDialog() {
                         <GeneralSettings config={config} setConfig={setConfig} isAdmin={isAdmin} disabled={loading || saving} />
                         <PaperGroupSettings />
                         <QuestionTypeSettings />
-                        {isAdmin && saveButton(t.settings?.save || "Save Settings", "general")}
+                        {isAdmin && saveButton(t.settings?.save || "Save Settings")}
                     </TabsContent>
 
                     <TabsContent value="account" className="space-y-4 py-4">
@@ -178,8 +174,8 @@ export function SettingsDialog() {
 
                     {showAiSettings && (
                         <TabsContent value="ai" className="space-y-4 py-4">
-                            <AiProviderSettings config={config} setConfig={setConfig} loading={loading} saving={saving} onSave={() => handleSaveSettings("ai")} />
-                            {!loading && <TtsSettings config={config} setConfig={setConfig} saving={saving} onSave={() => handleSaveSettings("tts")} />}
+                            <AiProviderSettings config={config} setConfig={setConfig} loading={loading} saving={saving} onSave={() => handleSaveSettings()} />
+                            {!loading && <TtsSettings config={config} setConfig={setConfig} saving={saving} onSave={() => handleSaveSettings()} />}
                         </TabsContent>
                     )}
 
@@ -201,7 +197,7 @@ export function SettingsDialog() {
                                 },
                             }))}
                         />
-                        {saveButton(t.settings?.prompts?.save || "Save Prompt Settings", "prompts")}
+                        {saveButton(t.settings?.prompts?.save || "Save Prompt Settings")}
                     </TabsContent>
 
                     {isAdmin && (
@@ -228,7 +224,6 @@ export function SettingsDialog() {
                                 <Wand2 className="h-4 w-4" />
                                 {t.setup.rerun}
                             </Button>
-                            <TelemetrySettings />
                             <DebugLogSettings />
                             <CnmTagImportSettings />
                             <div className="border-t pt-4">

@@ -9,8 +9,6 @@
  * Default flush interval: 1 second or when buffer reaches 20 entries.
  */
 
-import { trackError } from '@/lib/telemetry/client';
-
 type LogLevel = 'info' | 'warn' | 'error';
 
 interface LogEntry {
@@ -166,10 +164,6 @@ export function installGlobalErrorLogging(): () => void {
       column: event.colno,
       stack: event.error instanceof Error ? event.error.stack : undefined,
     });
-    // 匿名错误回报（遥测关闭时服务端直接丢弃）；脚本跨域错误没有详情，不上报
-    if (event.error !== undefined && event.error !== null) {
-      trackError({ kind: 'client', scope: '[GlobalError]', error: event.error });
-    }
   };
   const onRejection = (event: PromiseRejectionEvent) => {
     const reason: unknown = event.reason;
@@ -177,7 +171,6 @@ export function installGlobalErrorLogging(): () => void {
       reason: reason instanceof Error ? reason.message : String(reason),
       stack: reason instanceof Error ? reason.stack : undefined,
     });
-    trackError({ kind: 'client', scope: '[GlobalError]', error: reason });
   };
   window.addEventListener('error', onError);
   window.addEventListener('unhandledrejection', onRejection);

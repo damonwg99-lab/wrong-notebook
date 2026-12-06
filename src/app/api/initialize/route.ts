@@ -9,7 +9,6 @@ import { isInitialized } from "@/lib/initialization";
 import { createLogger } from "@/lib/logger";
 import { getClientIp, registerIpLimiter } from "@/lib/rate-limit";
 import { claimSetupToken } from "@/lib/setup-token";
-import { recordEvent } from "@/lib/telemetry/server";
 
 const logger = createLogger("api:initialize");
 
@@ -23,14 +22,13 @@ const initializeSchema = z.object({
     eulaAccepted: z.literal(true),
 });
 
-/** 写入同意状态并开启外发，记录安装事件；失败只记日志不回滚，实例停留在“未同意、外发关闭”的安全一侧 */
+/** 写入同意状态；失败只记日志不回滚，实例停留在“未同意”的安全一侧 */
 async function recordInstallConsent(): Promise<void> {
     try {
-        await acceptEula({ acceptedBy: "initialize", trigger: "install", enableForwarding: true });
+        await acceptEula({ acceptedBy: "initialize", trigger: "install" });
     } catch (error) {
         logger.error({ error }, "Failed to save EULA consent");
     }
-    await recordEvent("app_installed", { method: "setup-token" });
 }
 
 /**

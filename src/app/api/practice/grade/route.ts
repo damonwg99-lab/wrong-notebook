@@ -10,7 +10,6 @@ import { prisma } from "@/lib/prisma";
 import { resolveErrorItemRole, subjectAccessSelect } from "@/lib/notebook-access";
 import { consumeAiQuota } from "@/lib/ai-quota";
 import { withRecoverableResponse } from "@/lib/recoverable-response";
-import { trackPracticeGrading } from "@/lib/telemetry/events";
 import { parseSubQuestions, splitSubQuestions } from "@/lib/question/sub-questions";
 import type { SubQuestion } from "@/lib/question/sub-questions";
 
@@ -93,13 +92,13 @@ async function handlePost(req: Request, { user }: AuthenticatedContext) {
         const limited = await consumeAiQuota(user, 'grade');
         if (limited) return limited;
 
-        const result = await trackPracticeGrading(async () => (await getAIService({ userId: user.id, kind: 'grade' })).gradeAnswer({
+        const result = await (await getAIService({ userId: user.id, kind: 'grade' })).gradeAnswer({
             questionText: practice.questionText,
             answerText: practice.answerText,
             analysis: practice.analysis,
             userAnswer,
             language,
-        }));
+        });
         return NextResponse.json(result);
     } catch (error) {
         logger.error({ error }, 'Error grading answer');

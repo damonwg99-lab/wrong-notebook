@@ -28,7 +28,6 @@ vi.mock("@/lib/api-client", () => ({ apiClient: { get: mocks.apiGet, post: vi.fn
 vi.mock("@/lib/frontend-logger", () => ({ frontendLogger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
 vi.mock("@/lib/feedback", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() }, confirmDialog: mocks.confirmDialog }));
 vi.mock("@/lib/hooks/use-eula-gate", () => ({ useEulaGate: () => ({ pending: false, status: null, accept: vi.fn() }) }));
-vi.mock("@/lib/hooks/use-page-telemetry", () => ({ usePageTelemetry: vi.fn() }));
 vi.mock("@/lib/hooks/use-setup-redirect", () => ({ useSetupRedirect: vi.fn() }));
 vi.mock("@/lib/hooks/use-import-tasks", () => ({ useImportTaskList: () => ({ data: null }) }));
 vi.mock("@/contexts/MobileNavContext", () => ({ useMobileNav: () => ({ fourth: "exams" }) }));

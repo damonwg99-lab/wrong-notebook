@@ -8,7 +8,7 @@
 WN_CONTAINER_NAME="${WN_CONTAINER_NAME:-wrong-notebook}"
 WN_HOST_PORT="${WN_HOST_PORT:-39300}"
 WN_IMAGE_TAG="${WN_IMAGE_TAG:?WN_IMAGE_TAG 未设置}"
-WN_IMAGE="${WN_IMAGE:-ghcr.io/margrop/wrong-notebook:${WN_IMAGE_TAG}}"
+WN_IMAGE="${WN_IMAGE:-ghcr.io/damonwg99-lab/wrong-notebook:${WN_IMAGE_TAG}}"
 
 # 找到 docker CLI：PATH 中没有时检查 Container Station（含 QuTS hero ZFS 路径）与 Container Manager 的常见位置
 wn_docker_bin() {

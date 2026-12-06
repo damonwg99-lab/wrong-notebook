@@ -55,8 +55,8 @@ async function testOpenAI() {
         console.log("\n--- Test 2: analyzeImage ---");
 
         // Try to find a real image in the artifacts directory
-        const artifactDir = "/home/wttwins/.gemini/antigravity/brain/7857ca65-80c3-41fe-a5d2-21f3802af3f8";
-        const imageFile = "eng.jpg";
+        const artifactDir = process.env.TEST_IMAGE_DIR ?? path.join(process.cwd(), "scripts");
+        const imageFile = process.env.TEST_IMAGE_NAME ?? "test-image.jpg";
         const realImagePath = path.join(artifactDir, imageFile);
 
         let base64Image = "";

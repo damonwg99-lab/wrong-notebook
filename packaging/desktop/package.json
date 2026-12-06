@@ -5,11 +5,11 @@
   "description": "错题本桌面版：内置服务端，开箱即用",
   "main": "main.js",
   "author": {
-    "name": "margrop",
-    "email": "margrop@users.noreply.github.com"
+    "name": "damonwg99-lab",
+    "email": "damonwg99-lab@users.noreply.github.com"
   },
   "license": "MIT",
-  "homepage": "https://github.com/margrop/wrong-notebook",
+  "homepage": "https://github.com/damonwg99-lab/wrong-notebook",
   "private": true,
   "type": "commonjs",
   "devDependencies": {
@@ -20,7 +20,7 @@
     "tar": "^8.1.3"
   },
   "build": {
-    "appId": "io.github.margrop.wrongnotebook",
+    "appId": "io.github.damonwg99lab.wrongnotebook",
     "productName": "WrongNotebook",
     "directories": {
       "output": "release",
@@ -74,7 +74,7 @@
         "deb"
       ],
       "artifactName": "WrongNotebook-Linux-${version}-${arch}.${ext}",
-      "maintainer": "margrop <margrop@users.noreply.github.com>"
+      "maintainer": "damonwg99-lab <damonwg99-lab@users.noreply.github.com>"
     },
     "deb": {
       "depends": [

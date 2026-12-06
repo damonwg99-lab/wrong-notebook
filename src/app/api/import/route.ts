@@ -12,8 +12,6 @@ import { MAX_BACKUP_IMPORT_BYTES } from "@/lib/backup/limits";
 import { normalizeBackupForImport } from "@/lib/backup/import-parser";
 import { persistBackupMedia } from "@/lib/backup/persist-media";
 import { importBackupData, scheduleImportMasteryEvaluation } from "@/lib/backup/import-writer";
-import { rowsBucket } from "@/lib/telemetry/schema";
-import { recordEvent } from "@/lib/telemetry/server";
 
 const logger = createLogger('api:import');
 
@@ -112,7 +110,6 @@ export const POST = withUser(async (req: Request, { user, session }: Authenticat
                 ...stats,
             }, 'Data import completed');
 
-            void recordEvent("data_imported", { rows: rowsBucket(stats.errorItemsCreated) });
             return NextResponse.json({
                 success: true,
                 stats,

@@ -4,6 +4,9 @@
  */
 import { NextResponse } from "next/server";
 import { ErrorCode } from "@/lib/error-codes";
+import { createLogger } from "@/lib/logger";
+
+const logger = createLogger("api:errors");
 import type { ErrorCodeType } from "@/lib/error-codes";
 import type { BackgroundTask } from "@/lib/background-tasks";
 
@@ -112,9 +115,7 @@ export function tooManyRequests(retryAfterMs: number, message: string = "Too man
  * scope 是不含 ID 的短标识，如 api:exams
  */
 export function reportApiError(scope: string, error: unknown): void {
-    import("@/lib/telemetry/server")
-        .then(({ reportServerError }) => reportServerError(scope, error))
-        .catch(() => undefined);
+    logger.error({ scope, error }, "API error");
 }
 
 /**

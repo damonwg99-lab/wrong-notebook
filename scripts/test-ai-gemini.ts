@@ -42,7 +42,7 @@ async function testGemini() {
     try {
         console.log("Sending analyzeImage request with REAL image...");
         const fs = await import("fs");
-        const imagePath = "/home/wttwins/.gemini/antigravity/brain/2a8874fc-faf8-4cb4-8137-053b1c27b811/uploaded_image_1764336004527.png";
+        const imagePath = process.env.TEST_IMAGE_PATH ?? path.join(process.cwd(), "scripts", "test-image.png");
 
         if (fs.existsSync(imagePath)) {
             const imageBuffer = fs.readFileSync(imagePath);

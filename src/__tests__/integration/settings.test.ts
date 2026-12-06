@@ -437,22 +437,20 @@ describe('/api/settings', () => {
             expect(updateCall.gemini?.apiKey).toBe('AIza-test-key');
         });
 
-        it('通用设置不能读写协议同意状态与遥测开关', async () => {
+        it('通用设置不能读写协议同意状态', async () => {
             const current = mocks.mockGetAppConfig();
-            mocks.mockGetAppConfig.mockReturnValue({ ...current, eula: { acceptedVersion: 'v1' }, telemetry: { forwarding: true } } as ReturnType<typeof mocks.mockGetAppConfig>);
+            mocks.mockGetAppConfig.mockReturnValue({ ...current, eula: { acceptedVersion: 'v1' } } as ReturnType<typeof mocks.mockGetAppConfig>);
             try {
                 const got = await (await GET()).json();
                 expect(got).not.toHaveProperty('eula');
-                expect(got).not.toHaveProperty('telemetry');
                 const response = await POST(new Request('http://localhost/api/settings', {
                     method: 'POST',
-                    body: JSON.stringify({ aiProvider: 'gemini', eula: { acceptedVersion: 'v9' }, telemetry: { forwarding: true } }),
+                    body: JSON.stringify({ aiProvider: 'gemini', eula: { acceptedVersion: 'v9' } }),
                     headers: { 'Content-Type': 'application/json' },
                 }));
                 expect(response.status).toBe(200);
                 const updateCall = mocks.mockUpdateAppConfig.mock.calls[0][0];
                 expect(updateCall).not.toHaveProperty('eula');
-                expect(updateCall).not.toHaveProperty('telemetry');
             } finally {
                 mocks.mockGetAppConfig.mockReturnValue(current);
             }

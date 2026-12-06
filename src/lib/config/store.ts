@@ -8,7 +8,7 @@ import { DEFAULT_QUESTION_NUMBERING, isQuestionNumbering } from "../seq-no/seq-n
 import type { QuestionNumbering } from "../seq-no/seq-no-format";
 import { DEFAULT_TIME_ZONE, isValidTimeZone } from '../date-time';
 import type { AppConfig } from './types';
-import { DEFAULT_CONFIG, mergeRoutingConfig, mergeTelemetryConfig, mergeTtsConfig, mergeVendorConfigs } from './defaults';
+import { DEFAULT_CONFIG, mergeRoutingConfig, mergeTtsConfig, mergeVendorConfigs } from './defaults';
 import { isLegacyOpenAIConfig, migrateOpenAIConfig } from './legacy';
 
 const logger = createLogger('config');
@@ -91,7 +91,6 @@ export function getAppConfig(): AppConfig {
                 timeouts: { ...DEFAULT_CONFIG.timeouts, ...userConfig.timeouts },
                 tts: mergeTtsConfig(DEFAULT_CONFIG.tts, userConfig.tts),
                 eula: { ...userConfig.eula },
-                telemetry: mergeTelemetryConfig(undefined, userConfig.telemetry),
             };
         } catch (error) {
             logger.error({ error }, 'Failed to read config file');
@@ -125,7 +124,6 @@ export function updateAppConfig(newConfig: Partial<AppConfig>) {
         timeouts: { ...currentConfig.timeouts, ...newConfig.timeouts },
         tts: mergeTtsConfig(currentConfig.tts, newConfig.tts),
         eula: { ...currentConfig.eula, ...newConfig.eula },
-        telemetry: mergeTelemetryConfig(currentConfig.telemetry, newConfig.telemetry),
     };
 
     try {

@@ -104,8 +104,8 @@ export const dynamic = 'force-dynamic';
  * 管理员拿到完整配置（含 API Key）；普通用户只返回非敏感字段
  */
 export const GET = withUser(async (_req: Request, { session }: AuthenticatedContext) => {
-    // 协议与遥测设置由专用接口读写，不随通用设置返回，避免保存时用旧值覆盖
-    const { eula, telemetry, ...config } = getAppConfig();
+    // 协议设置由专用接口读写，不随通用设置返回，避免保存时用旧值覆盖
+    const { eula, ...config } = getAppConfig();
     if (session.user.role !== 'admin') {
         return NextResponse.json({
             aiProvider: config.aiProvider,
@@ -125,9 +125,8 @@ async function handlePost(req: Request) {
             return badRequest('INVALID_SETTINGS_PAYLOAD');
         }
         const body = rawBody as Partial<AppConfig> & Record<string, unknown>;
-        // 协议同意状态与遥测开关只能经专用接口修改（需同意协议才能开启外发）
+        // 协议同意状态只能经专用接口修改
         delete body.eula;
-        delete body.telemetry;
         for (const key of Object.keys(body)) {
             if (!SETTINGS_FIELDS.has(key)) delete body[key];
         }
@@ -247,7 +246,7 @@ async function handlePost(req: Request) {
             }
         }
 
-        const { eula, telemetry, ...updatedConfig } = updateAppConfig(body);
+        const { eula, ...updatedConfig } = updateAppConfig(body);
         return NextResponse.json(updatedConfig);
     } catch (error) {
         logger.error({ error }, 'Failed to update settings');

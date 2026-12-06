@@ -26,7 +26,7 @@ wrong-notebook 是一个错题本 Web 应用：上传题目图片或文字，由
 | `e2e/` | Playwright 测试 |
 | `prisma/` | `schema.prisma`、迁移、种子数据 |
 | `scripts/` | CI、部署、数据迁移和种子脚本；`scripts/package/` 为安装包构建 |
-| `packaging/` | npm、桌面版（Electron）、飞牛OS 安装包的启动器与配置，安卓 App（`android/`，单机版与客户端版），见 `doc/INSTALL_PACKAGES.md` |
+| `packaging/` | 桌面版（Electron）、Docker 运行时的启动器与配置，见 `doc/INSTALL_PACKAGES.md` |
 | `doc/` | 项目文档（部署、日志、Markdown、HTTPS 等） |
 
 ## 常用命令
@@ -107,24 +107,22 @@ bash scripts/ci.sh          # 完整 CI（要求 Node.js 22 及以上，含生�
 
 ## Git 与提交
 
-- `main` 为公开主线，禁止反向合并私有部署分支。向 GitHub 推送前运行 `python3 scripts/check-public-history.py <待推送引用>`；每个工作副本用 `git config core.hooksPath .githooks` 启用上传前检查。
+- `main` 为公开主线；向 GitHub 推送前确认本次提交不含本机数据、密钥或个人配置。
 - 分支边界、检查和公开发布流程见 `doc/BRANCH_WORKFLOW.md`。
 
 - 向 GitHub 推送前展示 `git status` 与拟推送的 `git diff`，经用户确认后再执行 `git push`（包括分支、标签和历史重写）。本地 `git add` / `git commit` 及推送 Gitea 无需单独确认。
 - 用户在需求中已明确要求提交、推送或发布时，视为已确认，直接执行，不再二次确认；正式版标签仍需用户明确要求创建。
-- 发布版本默认打预览版标签 `v年.月.日-n`（如 `v2026.10.22-1`，`n` 为当天序号，月日不补零），推送前确认对应提交的 GitHub CI（含 E2E）已通过；正式版标签 `v年.月.日` 必须由用户确认后才能创建和推送。详见 `doc/release-guide.md`。
-- Windows 安装包签名使用 SignPath（配置见 `doc/WINDOWS_SIGNING.md`）。调试只用测试证书：手动运行 Packages 并选 `windows_signing=test`，签名包不进入 Release。生产签名由 `SIGNPATH_ENABLED` 开启，每次需维护者在 SignPath 人工批准，不得改为自动批准或在签名失败时回退为未签名附件。GitHub Secret 只存 CI 用户（Submitter）的 Token，不存管理员 Token。
+- 发布版本默认打预览版标签 `v年.月.日-n`（如 `v2026.10.22-1`，`n` 为当天序号，月日不补零），推送前确认对应提交的 GitHub CI（含 E2E）已通过；正式版标签 `v年.月.日` 必须由用户确认后才能创建和推送。
 - 提交信息格式：`<type>: <中文描述>`，type 取 feat / fix / docs / style / refactor / test / chore / ci。
-- 提交用于解决 GitHub issue 时，提交信息末尾另起一行写 `Refs: <issue 链接>`（如 `Refs: https://github.com/margrop/wrong-notebook/issues/9`）；一个提交解决多个 issue 时按行列出，便于追踪需求来源。
+- 提交用于解决 GitHub issue 时，提交信息末尾另起一行写 `Refs: <issue 链接>`（如 `Refs: https://github.com/damonwg99-lab/wrong-notebook/issues/9`）；一个提交解决多个 issue 时按行列出，便于追踪需求来源。
 - 提交信息中不添加 AI 署名。
 - 按功能拆分提交：一次任务包含多个相互独立的需求时，每个需求单独提交；同一需求涉及多个可独立交付的部分（如接入多个提供商）时也逐个提交。每个提交都应能独立通过测试，并包含该功能对应的测试与文档改动；无关的格式化、重构不要混入功能提交。
 - `main` 为公开主线；公开远程名称为 `github`。私有部署分支仅推送到受限远程，禁止将其提交或合并记录带入公开历史。
 
 ## 文档同步
 
-- 功能、配置项或默认值变化时，同步更新 `README.md` 与 `README.en.md`，以及受影响的 `doc/`、`doc/wiki/` 页面；Wiki 中文页面改动时同步更新 `doc/wiki/en/` 中对应的英文页面，发布流程见 `doc/WIKI_PUBLISHING.md`。
-- `doc/PRIVACY.md` / `doc/PRIVACY.en.md` 改动时，同步官网的隐私政策页（`privacy/index.html`、`en/privacy/index.html`），应用内链接指向官网版本。
-- 面向用户的功能变化（如新增 AI 提供商、安装方式）同时更新官网项目 `../wrong-notebook-github-pages`（中文 `index.html` 与英文 `en/index.html`），该项目单独提交并推送。
+- 功能、配置项或默认值变化时，同步更新 `README.md` 与 `README.en.md`，以及受影响的 `doc/` 页面。
+- `doc/PRIVACY.md` / `doc/PRIVACY.en.md` 改动时，同步更新应用内隐私说明链接指向的文档。
 
 ## 临时文件
 

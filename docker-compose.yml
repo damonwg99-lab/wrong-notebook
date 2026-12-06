@@ -1,6 +1,6 @@
 services:
   wrong-notebook:
-    image: ghcr.io/margrop/wrong-notebook:latest
+    image: ghcr.io/damonwg99-lab/wrong-notebook:latest
     container_name: wrong-notebook
     restart: always
     ports:

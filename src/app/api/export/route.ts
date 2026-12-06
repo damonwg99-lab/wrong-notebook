@@ -19,8 +19,6 @@ import { sortTagsByParent } from "@/lib/tags/tag-hierarchy";
 import { collectExtensions } from "@/lib/backup-extensions";
 import { BACKUP_VERSION } from "@/lib/backup/format";
 import type { BackupFile } from "@/lib/backup/format";
-import { rowsBucket } from "@/lib/telemetry/schema";
-import { recordEvent } from "@/lib/telemetry/server";
 
 const logger = createLogger('api:export');
 
@@ -274,7 +272,6 @@ async function* streamBackupData(source: BackupStreamSource): AsyncGenerator<str
         questionBanksCount: counts.questionBanks,
         customQuestionTypesCount: counts.customQuestionTypes,
     }, 'Data export completed');
-    void recordEvent("data_exported", { scope: exportAll ? "all" : "user", rows: rowsBucket(counts.errorItems) });
 }
 
 export const GET = withUser(async (req: Request, { user, session }: AuthenticatedContext) => {

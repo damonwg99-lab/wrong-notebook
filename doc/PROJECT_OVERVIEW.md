@@ -159,12 +159,10 @@ wrongNotebook/
 │   ├── LOGGING_GUIDE.md          # 日志指南
 │   ├── MARKDOWN_GUIDE.md         # Markdown 指南
 │   ├── operational_flow.md       # 运维流程
-│   ├── release-guide.md          # 发布指南
-│   ├── INSTALL_PACKAGES.md       # 安装包与桌面/移动端说明
+│   ├── INSTALL_PACKAGES.md       # 源码、Docker 与桌面版安装说明
 │   ├── FORK_EXTENSION_POINTS.md  # fork 扩展点
-│   ├── wiki/                     # 中英文用户文档（含 en/）
 │   └── setup-wsl-network.md      # WSL 网络配置
-├── packaging/                     # 桌面（Electron）、npm、fnOS、NAS 与 Android 安装包
+├── packaging/                     # 桌面（Electron）与 Docker 运行时启动器
 ├── e2e/                          # Playwright E2E 测试
 ├── public/                       # 静态资源
 ├── scripts/                      # 工具脚本 (reset-password.js)

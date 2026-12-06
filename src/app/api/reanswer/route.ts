@@ -16,7 +16,6 @@ import { withUser } from "@/lib/api-handler";
 import type { AuthenticatedContext } from "@/lib/api-handler";
 import { MAX_AI_REQUEST_BODY_BYTES, reanswerBodySchema } from "@/lib/schemas/ai";
 import { readJsonBody, RequestBodyTooLargeError } from "@/lib/request-body";
-import { trackReanswer } from "@/lib/telemetry/events";
 
 const logger = createLogger('api:reanswer');
 
@@ -71,7 +70,7 @@ async function handlePost(req: Request, { user }: AuthenticatedContext) {
         // 根据是否有图片选择不同的重新解题方式
         const result = await trackBackgroundTask(
             { userId: user.id, kind: 'reanswer', subject: describeQuestion({ questionText }) },
-            () => trackReanswer(() => aiService.reanswerQuestion(questionText, language, subject, imageBase64, targetGrade, candidateTags, { customQuestionTypes }))
+            () => aiService.reanswerQuestion(questionText, language, subject, imageBase64, targetGrade, candidateTags, { customQuestionTypes })
         );
 
         logger.info('Reanswer successful');

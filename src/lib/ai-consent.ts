@@ -33,7 +33,9 @@ export function isAiConsentRequired(data: unknown): boolean {
 
 /** 官网隐私政策地址 */
 export function privacyPolicyUrl(language: "zh" | "en"): string {
-    return language === "en" ? "https://wrong-notebook.margrop.net/en/privacy/" : "https://wrong-notebook.margrop.net/privacy/";
+    return language === "en"
+        ? "https://github.com/damonwg99-lab/wrong-notebook/blob/main/doc/PRIVACY.en.md"
+        : "https://github.com/damonwg99-lab/wrong-notebook/blob/main/doc/PRIVACY.md";
 }
 
 const PROVIDER_NAMES: Record<string, { zh: string; en: string }> = {

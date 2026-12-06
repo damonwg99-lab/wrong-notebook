@@ -45,12 +45,6 @@ vi.mock("@/lib/mastery", async (importOriginal) => ({
     ...(await importOriginal<typeof import("@/lib/mastery")>()),
     scheduleMasteryEvaluation: vi.fn(),
 }));
-vi.mock("@/lib/telemetry/events", () => ({
-    recordEvent: vi.fn(),
-    rowsBucket: () => "1-10",
-    trackReanswer: async <T,>(fn: () => Promise<T>) => fn(),
-}));
-
 import { POST as CREATE_ERROR } from "@/app/api/error-items/route";
 import { GET as GET_IMAGE, PUT as REPLACE_IMAGE } from "@/app/api/error-items/[id]/image/route";
 import { POST as REANSWER } from "@/app/api/error-items/[id]/reanswer/route";

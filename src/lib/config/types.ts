@@ -30,24 +30,6 @@ export interface EulaConfig {
     acceptedBy?: 'initialize' | 'preset' | 'admin-dialog';
 }
 
-/** 匿名遥测的实例级开关，见 doc/TELEMETRY_DESIGN.md */
-export interface TelemetryConfig {
-    /** 本地记录，默认关闭 */
-    recording?: boolean;
-    /** 错误回报，只在本地记录或外发开启时生效 */
-    errors?: boolean;
-    /** 外发到收集服务；同意协议时写入 true，缺省 false */
-    forwarding?: boolean;
-    /** 收集服务地址，留空使用官方地址 */
-    endpoint?: string;
-    /** 本地记录的保留天数，1–365 */
-    retentionDays?: number;
-    /** 存量实例的告知横幅被关闭的时间 */
-    noticeDismissedAt?: string | null;
-    /** 上次外发成功的时间，系统维护 */
-    lastFlushAt?: string | null;
-}
-
 export interface AppConfig extends VendorConfigs {
     aiProvider: 'gemini' | 'openai' | 'azure' | 'anthropic' | 'minimax-code' | 'minimax-code-global' | VendorProviderId;
     allowRegistration?: boolean;
@@ -120,7 +102,6 @@ export interface AppConfig extends VendorConfigs {
     /** 使用协议同意状态，只能经同意接口写入 */
     eula?: EulaConfig;
     /** 匿名遥测设置，只能经管理员遥测接口写入 */
-    telemetry?: TelemetryConfig;
 }
 
 // 旧版 OpenAI 配置格式（用于迁移检测）

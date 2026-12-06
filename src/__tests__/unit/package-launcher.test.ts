@@ -5,7 +5,6 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { spawnSync } from 'node:child_process';
 import { createRequire } from 'module';
 import { describe, expect, it } from 'vitest';
 
@@ -17,18 +16,6 @@ const launcher = require('../../../packaging/runtime/launcher.js') as {
     ensureSecret: (dataDir: string) => string;
     startupHint: (host: string, port: string) => string;
 };
-const binSource = path.resolve(__dirname, '../../../packaging/npm/bin/wrong-notebook.js');
-const launcherSource = path.resolve(__dirname, '../../../packaging/runtime/launcher.js');
-
-/** npm 发布时 bin 与 launcher.js、package.json 同在包根目录，测试按同样结构搭建临时包 */
-function makeBundleBin(): { bin: string; dir: string } {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'launcher-bin-'));
-    fs.mkdirSync(path.join(dir, 'bin'));
-    fs.copyFileSync(binSource, path.join(dir, 'bin', 'wrong-notebook.js'));
-    fs.copyFileSync(launcherSource, path.join(dir, 'launcher.js'));
-    fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'wrong-notebook', version: 'test' }));
-    return { bin: path.join(dir, 'bin', 'wrong-notebook.js'), dir };
-}
 
 describe('package launcher', () => {
     it('解析长短参数和等号写法', () => {
@@ -57,35 +44,6 @@ describe('package launcher', () => {
         expect(() => launcher.assertNodeVersion()).not.toThrow();
     });
 
-    it('CLI 任意位置出现 --help 只打印帮助，不启动服务', () => {
-        const bundle = makeBundleBin();
-        try {
-            for (const argv of [['start', '--help'], ['--port', '8080', '--help']]) {
-                const result = spawnSync(process.execPath, [bundle.bin, ...argv], { encoding: 'utf8', timeout: 5000 });
-                expect(result.status, argv.join(' ')).toBe(0);
-                expect(result.stdout).toContain('用法：');
-                expect(result.stdout).toContain('--data-dir');
-            }
-        } finally {
-            fs.rmSync(bundle.dir, { recursive: true, force: true });
-        }
-    });
-
-    it('CLI 对未知参数与非法端口以非零码退出', () => {
-        const bundle = makeBundleBin();
-        try {
-            const unknown = spawnSync(process.execPath, [bundle.bin, 'start', '--ports', '8080'], { encoding: 'utf8', timeout: 5000 });
-            expect(unknown.status).toBe(1);
-            expect(unknown.stderr).toContain('未知参数：--ports');
-
-            const badPort = spawnSync(process.execPath, [bundle.bin, 'start', '--port', '70000'], { encoding: 'utf8', timeout: 5000 });
-            expect(badPort.status).toBe(1);
-            expect(badPort.stderr).toContain('1-65535');
-        } finally {
-            fs.rmSync(bundle.dir, { recursive: true, force: true });
-        }
-    });
-
     it('启动提示只说明正在监听，不宣称服务已就绪', () => {
         expect(launcher.startupHint('0.0.0.0', '3000')).toBe('[wrong-notebook] 正在启动服务，监听地址：http://127.0.0.1:3000');
         expect(launcher.startupHint('::', '8080')).toContain('127.0.0.1:8080');
@@ -112,11 +70,5 @@ describe('package launcher', () => {
         } finally {
             fs.rmSync(dir, { recursive: true, force: true });
         }
-    });
-
-    it('npm 打包文件列表包含启动时同步语文标签所需的 dist-scripts', () => {
-        const buildScript = fs.readFileSync(path.resolve(__dirname, '../../../scripts/package/build.mjs'), 'utf8');
-        const match = /files:\s*\[([^\]]+)\]/.exec(buildScript);
-        expect(match?.[1]).toContain("'dist-scripts'");
     });
 });

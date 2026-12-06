@@ -12,7 +12,6 @@ import { EulaUpgradeDialog } from "@/components/eula/eula-upgrade-dialog";
 import { ImportTasksIndicator } from "@/components/import-tasks/import-tasks-indicator";
 import { SettingsDialog } from "@/components/settings-dialog";
 import { ShareFallbackDialog } from "@/components/share-fallback-dialog";
-import { TelemetryNoticeBanner } from "@/components/telemetry-notice-banner";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { WeChatShareGuide } from "@/components/wechat-share-guide";
 import { Button } from "@/components/ui/button";
@@ -21,7 +20,6 @@ import { useMobileNav } from "@/contexts/MobileNavContext";
 import { APP_BRAND, getMobileNavItems, NAV_ITEMS, isBarePath } from "@/lib/app-navigation";
 import { useEulaGate } from "@/lib/hooks/use-eula-gate";
 import { useAccountCapabilities } from "@/lib/hooks/use-account-capabilities";
-import { usePageTelemetry } from "@/lib/hooks/use-page-telemetry";
 import { useSetupRedirect } from "@/lib/hooks/use-setup-redirect";
 import { AppShellHeaderExtension, getExtraNavItems } from "@wrong-notebook/app-shell-extension";
 import { shareCurrentPage } from "@/lib/share-page";
@@ -42,7 +40,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const isAdmin = session?.user?.role === "admin";
     const isBare = isBarePath(pathname);
     useSetupRedirect(isAdmin && !isBare);
-    usePageTelemetry(pathname, status === "authenticated");
     // 协议升级后管理员必须重新同意；/setup 等无导航页面同样拦截，普通用户不受影响
     const eulaGate = useEulaGate(isAdmin && status === "authenticated");
     const gate = eulaGate.pending && eulaGate.status
@@ -153,7 +150,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     </div>
                 </div>
             </header>
-            <TelemetryNoticeBanner enabled={isAdmin && status === "authenticated" && !eulaGate.pending} />
             <AdminViewAsBanner />
 
             <div className="pb-mobile-nav md:pb-0">{children}</div>

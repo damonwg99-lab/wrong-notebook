@@ -6,7 +6,6 @@ import { AlertTriangle, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { frontendLogger } from "@/lib/frontend-logger";
-import { trackError } from "@/lib/telemetry/client";
 
 interface ErrorPageProps {
     error: Error & { digest?: string };
@@ -19,7 +18,6 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
 
     useEffect(() => {
         frontendLogger.error("[ErrorBoundary]", error.message || "Render error", { error, digest: error.digest });
-        trackError({ kind: "boundary", scope: "app.boundary", error });
     }, [error]);
 
     return (

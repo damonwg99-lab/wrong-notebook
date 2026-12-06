@@ -1,5 +1,5 @@
 /** 与项目依赖版本一致的 KaTeX 样式，导出的 HTML 依赖它渲染公式 */
-export const KATEX_CSS_URL = "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css";
+export const KATEX_CSS_URL = "/katex/katex.min.css";
 
 /** 试卷打印样式：页面内与导出的独立 HTML 共用，不依赖 Tailwind */
 export const EXAM_PRINT_CSS = `
@@ -36,13 +36,15 @@ function escapeHtml(value: string): string {
 
 /** 将页面上已渲染好的试卷 HTML 包装成可离线打开的独立文档 */
 export function buildExamHtmlDocument(title: string, bodyHtml: string, lang: string = 'zh-CN'): string {
+    // 导出的 HTML 以 file:// 打开，根相对路径会失效，需要补成当前实例的绝对地址
+    const cssHref = typeof window !== "undefined" ? `${window.location.origin}${KATEX_CSS_URL}` : KATEX_CSS_URL;
     return `<!doctype html>
 <html lang="${escapeHtml(lang)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title>
-<link rel="stylesheet" href="${KATEX_CSS_URL}">
+<link rel="stylesheet" href="${cssHref}">
 <style>body { margin: 0; background: #fff; }${EXAM_PRINT_CSS}</style>
 </head>
 <body>

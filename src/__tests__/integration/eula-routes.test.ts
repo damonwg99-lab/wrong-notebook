@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * 使用协议接口：状态只对管理员显示待同意；同意接口校验版本、写入同意状态并恢复外发；
+ * 使用协议接口：状态只对管理员显示待同意；同意接口校验版本并写入同意状态；
  * 待同意期间管理写操作返回 409（真实配置目录，数据库用模拟）
  */
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -11,18 +11,16 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
     getServerSession: vi.fn(),
     userFindUnique: vi.fn(),
-    eventCreate: vi.fn(async () => ({})),
 }));
 
 vi.mock('next-auth', () => ({ getServerSession: mocks.getServerSession }));
 vi.mock('@/lib/auth', () => ({ authOptions: {} }));
-vi.mock('@/lib/prisma', () => ({ prisma: { user: { findUnique: mocks.userFindUnique }, telemetryEvent: { create: mocks.eventCreate } } }));
+vi.mock('@/lib/prisma', () => ({ prisma: { user: { findUnique: mocks.userFindUnique } } }));
 
 import { POST as ACCEPT } from '@/app/api/admin/eula/accept/route';
 import { POST as DEBUG_TOGGLE } from '@/app/api/admin/debug-logs/route';
 import { GET as STATUS } from '@/app/api/eula/status/route';
 import { setDebugMode } from '@/lib/debug-log';
-import { getTelemetryState } from '@/lib/telemetry/state';
 
 const admin = { user: { id: 'a1', email: 'admin@localhost', role: 'admin' }, expires: '2099-01-01' };
 const user = { user: { id: 'u1', email: 'user@localhost', role: 'user' }, expires: '2099-01-01' };
@@ -41,7 +39,6 @@ beforeEach(() => {
     vi.clearAllMocks();
     configDir = mkdtempSync(join(root, 'config-'));
     vi.stubEnv('CONFIG_DIR', configDir);
-    vi.stubEnv('TELEMETRY_DISABLED', '');
     as(admin);
 });
 
@@ -73,9 +70,8 @@ describe('POST /api/admin/eula/accept', () => {
         expect((await accept({})).status).toBe(400);
     });
 
-    it('协议升级期间：管理写操作 409，同意后恢复外发并记录 upgrade 事件', async () => {
-        writeConfig({ eula: { acceptedVersion: 'v0', acceptedBy: 'initialize' }, telemetry: { forwarding: true } });
-        expect(getTelemetryState()).toMatchObject({ consentPending: true, forwarding: false });
+    it('协议升级期间：管理写操作 409，同意后恢复', async () => {
+        writeConfig({ eula: { acceptedVersion: 'v0', acceptedBy: 'initialize' } });
         const blocked = await DEBUG_TOGGLE(new Request('http://localhost/api/admin/debug-logs', { method: 'POST', body: JSON.stringify({ enabled: true }) }));
         expect(blocked.status).toBe(409);
 
@@ -83,18 +79,14 @@ describe('POST /api/admin/eula/accept', () => {
         expect(response.status).toBe(200);
         expect(await response.json()).toMatchObject({ pending: false, accepted: 'v1' });
         expect(readConfig().eula).toMatchObject({ acceptedVersion: 'v1', acceptedBy: 'admin-dialog' });
-        expect(getTelemetryState()).toMatchObject({ consentPending: false, forwarding: true });
-        expect(mocks.eventCreate).toHaveBeenCalledWith({ data: expect.objectContaining({ name: 'eula_accepted', payload: '{"version":"v1","trigger":"upgrade"}', local: false }) });
 
         const allowed = await DEBUG_TOGGLE(new Request('http://localhost/api/admin/debug-logs', { method: 'POST', body: JSON.stringify({ enabled: false }) }));
         expect(allowed.status).toBe(200);
     });
 
-    it('存量实例首次同意记为 settings，外发保持原值不自动开启', async () => {
+    it('存量实例首次同意记为 settings', async () => {
         const response = await accept({ version: 'v1' });
         expect(response.status).toBe(200);
-        expect(readConfig().telemetry.forwarding).toBe(false);
-        // 外发关闭且本地记录关闭时不写事件
-        expect(mocks.eventCreate).not.toHaveBeenCalled();
+        expect(readConfig().eula).toMatchObject({ acceptedVersion: 'v1', acceptedBy: 'admin-dialog' });
     });
 });

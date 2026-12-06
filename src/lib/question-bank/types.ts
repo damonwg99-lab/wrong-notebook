@@ -12,9 +12,9 @@ export const BANK_INDEX_VERSION = 1;
 /** 单包题目上限 */
 export const MAX_BANK_QUESTIONS = 5000;
 
-/** 默认共享题库索引地址；应用内「从共享题库下载」读取此地址 */
+/** 默认共享题库索引地址；应用内「从共享题库下载」读取此地址。可用 NEXT_PUBLIC_QUESTION_BANK_INDEX_URL 覆盖 */
 export const DEFAULT_BANK_INDEX_URL =
-    "https://cdn.jsdelivr.net/gh/margrop/wrong-notebook-question-bank@main/index.json";
+    (process.env.NEXT_PUBLIC_QUESTION_BANK_INDEX_URL ?? "").trim() || "/banks/index.json";
 
 /** 题库包元信息 */
 export interface BankMeta {

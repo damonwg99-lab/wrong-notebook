@@ -35,19 +35,6 @@ updates:
       desktop:
         patterns: ["*"]
 
-  - package-ecosystem: gradle
-    directory: /packaging/android
-    schedule:
-      interval: weekly
-      day: monday
-      timezone: Asia/Shanghai
-    commit-message:
-      prefix: chore
-      include: scope
-    groups:
-      android:
-        patterns: ["*"]
-
   - package-ecosystem: github-actions
     directory: /
     schedule:

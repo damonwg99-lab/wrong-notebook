@@ -3,7 +3,7 @@
 const http = require('http');
 
 const MOCK_OPENCLAW_PORT = 8080;
-const WRONG_NOTEBOOK_URL = process.env.WRONG_NOTEBOOK_URL || 'http://localhost:3000';
+const WRONG_NOTEBOOK_URL = process.env.WRONG_NOTEBOOK_URL || 'http://localhost:3100';
 const AUTH_MODE = process.env.OPENCLAW_AUTH_MODE || 'credentials';
 
 const mockOpenclawServer = http.createServer((req, res) => {

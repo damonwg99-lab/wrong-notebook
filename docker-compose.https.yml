@@ -22,7 +22,7 @@ services:
     container_name: wrong-notebook
     restart: always
     ports:
-      - "80:3000"    # HTTP（可选）
+      - "80:3100"    # HTTP（可选）
       - "443:8443"   # HTTPS（容器内非特权端口）
     environment:
       # === 必须配置（请修改） ===

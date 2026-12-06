@@ -54,7 +54,7 @@ beforeEach(async () => {
     await database.user.deleteMany();
     configDir = mkdtempSync(join(directory, 'config-'));
     vi.stubEnv('CONFIG_DIR', configDir);
-    vi.stubEnv('NEXTAUTH_URL', 'http://192.168.1.10:3000/');
+    vi.stubEnv('NEXTAUTH_URL', 'http://192.168.1.10:3100/');
 });
 
 afterAll(async () => {
@@ -71,7 +71,7 @@ describe('启动时的初始化链接', () => {
         const token = ensureSetupToken();
         expect(token).toMatch(/^[\w-]{32}$/);
         const link = setupLinkFor(token);
-        expect(link).toBe(`http://192.168.1.10:3000/initialize?token=${token}`);
+        expect(link).toBe(`http://192.168.1.10:3100/initialize?token=${token}`);
         expect(mocks.logger.warn).toHaveBeenCalledWith({ link }, expect.stringContaining(link));
     });
 

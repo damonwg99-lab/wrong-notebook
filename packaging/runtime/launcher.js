@@ -9,7 +9,7 @@
  *   4. 增量补齐语文系统标签，保留已有标签 ID 和题目关联
  *   5. 在当前进程内启动 Next.js standalone 服务
  *
- * 用法：node launcher.js [--port 3000] [--host 0.0.0.0] [--data-dir 目录]
+ * 用法：node launcher.js [--port 3100] [--host 0.0.0.0] [--data-dir 目录]
  * 也可用环境变量 PORT、HOSTNAME、WRONG_NOTEBOOK_HOME 指定。
  */
 const fs = require('node:fs');
@@ -19,7 +19,7 @@ const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 
 const APP_DIR = __dirname;
-const DEFAULT_PORT = 3000;
+const DEFAULT_PORT = 3100;
 
 function parseArgs(argv) {
     const opts = {};

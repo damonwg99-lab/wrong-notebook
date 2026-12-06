@@ -23,7 +23,7 @@ docker compose up -d
 ```
 
 - 镜像：`ghcr.io/damonwg99-lab/wrong-notebook:latest`
-- 端口：`3000`
+- 端口：`3100`
 - 数据：挂载 `/app/data`（SQLite 数据库）
 - 配置：挂载 `/app/config`（`app-config.json`、初始化令牌等）
 - 环境变量：`NEXTAUTH_SECRET`、`NEXTAUTH_URL`、`PRESERVE_EXISTING_DATA=true`

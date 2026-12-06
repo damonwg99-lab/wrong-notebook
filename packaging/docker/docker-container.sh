@@ -148,7 +148,7 @@ wn_start_container() {
         --restart unless-stopped \
         --log-opt max-size=10m \
         --log-opt max-file=3 \
-        -p "${WN_HOST_PORT}:3000" \
+        -p "${WN_HOST_PORT}:3100" \
         -v "${WN_DATA_DIR}:/app/data" \
         -v "${WN_CONFIG_DIR}:/app/config" \
         -e PRESERVE_EXISTING_DATA=true \

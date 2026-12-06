@@ -27,7 +27,7 @@ npx prisma db seed
 npm run dev
 ```
 
-Open `http://localhost:3000`. On first start the log prints a one-time setup link (also stored in `config/setup-token`); open it to create the administrator account.
+Open `http://localhost:3100`. On first start the log prints a one-time setup link (also stored in `config/setup-token`); open it to create the administrator account.
 
 ### Docker
 
@@ -54,7 +54,7 @@ Everything can also be configured under Settings after signing in, or through `.
 | --- | --- |
 | `DATABASE_URL` | SQLite path, default `file:./dev.db` |
 | `NEXTAUTH_SECRET` | Session secret; change it before deploying |
-| `NEXTAUTH_URL` | Public URL, e.g. `http://localhost:3000` |
+| `NEXTAUTH_URL` | Public URL, e.g. `http://localhost:3100` |
 | `AI_PROVIDER` | AI provider, default `minimax` |
 | `<PROVIDER>_API_KEY` | API key for that provider |
 

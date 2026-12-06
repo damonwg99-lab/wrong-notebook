@@ -18,22 +18,22 @@ ipconfig
 在 **Windows PowerShell（管理员权限）** 中运行：
 ```powershell
 # 添加端口转发规则
-netsh interface portproxy add v4tov4 listenport=3000 listenaddress=0.0.0.0 connectport=3000 connectaddress=172.30.108.211
+netsh interface portproxy add v4tov4 listenport=3100 listenaddress=0.0.0.0 connectport=3100 connectaddress=172.30.108.211
 
 # 查看转发规则
 netsh interface portproxy show all
 
 # 允许防火墙端口（如果需要）
-New-NetFirewallRule -DisplayName "WSL Dev Server" -Direction Inbound -LocalPort 3000 -Protocol TCP -Action Allow
+New-NetFirewallRule -DisplayName "WSL Dev Server" -Direction Inbound -LocalPort 3100 -Protocol TCP -Action Allow
 ```
 
 #### 3. 访问测试
-- **本机访问：** `http://localhost:3000`
-- **局域网访问：** `http://192.168.1.100:3000` （使用您的 Windows IP）
+- **本机访问：** `http://localhost:3100`
+- **局域网访问：** `http://192.168.1.100:3100` （使用您的 Windows IP）
 
 #### 4. 删除转发规则（如果不需要了）
 ```powershell
-netsh interface portproxy delete v4tov4 listenport=3000 listenaddress=0.0.0.0
+netsh interface portproxy delete v4tov4 listenport=3100 listenaddress=0.0.0.0
 ```
 
 ---
@@ -66,7 +66,7 @@ wsl --shutdown
 
 在 **Windows PowerShell（管理员权限）** 中运行：
 ```powershell
-netsh interface portproxy add v4tov4 listenport=3000 listenaddress=0.0.0.0 connectport=3000 connectaddress=$(wsl hostname -I | cut -d' ' -f1)
+netsh interface portproxy add v4tov4 listenport=3100 listenaddress=0.0.0.0 connectport=3100 connectaddress=$(wsl hostname -I | cut -d' ' -f1)
 ```
 
 ---
@@ -76,13 +76,13 @@ netsh interface portproxy add v4tov4 listenport=3000 listenaddress=0.0.0.0 conne
 ### 1. 检查 Windows 防火墙
 - 打开 "Windows Defender 防火墙"
 - 点击 "高级设置"
-- 检查入站规则中是否有端口 3000 的规则
+- 检查入站规则中是否有端口 3100 的规则
 - 或者临时关闭防火墙测试
 
 ### 2. 检查端口占用
 在 Windows PowerShell 中：
 ```powershell
-Get-NetTCPConnection -LocalPort 3000
+Get-NetTCPConnection -LocalPort 3100
 ```
 
 ### 3. 检查 WSL IP 是否变化
@@ -93,7 +93,7 @@ hostname -I
 ```
 
 ### 4. 使用 Windows 的 localhost 转发
-Windows 访问 `localhost:3000` 会自动转发到 WSL，但局域网设备需要使用 Windows IP
+Windows 访问 `localhost:3100` 会自动转发到 WSL，但局域网设备需要使用 Windows IP
 
 ---
 
@@ -102,7 +102,7 @@ Windows 访问 `localhost:3000` 会自动转发到 WSL，但局域网设备需�
 **最简单的方法：**
 1. 在 Windows PowerShell（管理员）运行端口转发命令
 2. 获取 Windows IP 地址
-3. 在其他设备上使用 `http://Windows-IP:3000` 访问
+3. 在其他设备上使用 `http://Windows-IP:3100` 访问
 
 **一劳永逸的方法：**
 - 如果您使用 Windows 11，启用镜像网络模式

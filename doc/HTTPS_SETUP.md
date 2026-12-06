@@ -29,7 +29,7 @@
 
 2. 在文本框中输入（包含端口）：
    ```
-   http://192.168.1.100:3000
+   http://192.168.1.100:3100
    ```
 
 3. 下拉选择 **Enabled** → 点击 **Relaunch**
@@ -173,7 +173,7 @@ docker-compose -f docker-compose.https.yml restart
 可使用群晖内置的反向代理：
 
 1. DSM 控制面板 → 登录门户 → 高级 → 反向代理服务器
-2. 新建：来源 HTTPS + 自定义端口 → 目的地 `http://localhost:3000`
+2. 新建：来源 HTTPS + 自定义端口 → 目的地 `http://localhost:3100`
 3. 群晖会自动使用其 SSL 证书
 
 ---

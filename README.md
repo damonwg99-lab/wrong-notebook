@@ -27,7 +27,7 @@ npx prisma db seed
 npm run dev
 ```
 
-访问 `http://localhost:3000`。首次启动会在日志中打印一次性初始化链接（也可在 `config/setup-token` 中查看），打开后设置管理员账号。
+访问 `http://localhost:3100`。首次启动会在日志中打印一次性初始化链接（也可在 `config/setup-token` 中查看），打开后设置管理员账号。
 
 ### 方式二：Docker
 
@@ -54,7 +54,7 @@ node scripts/package/build.mjs desktop --win --x64
 | --- | --- |
 | `DATABASE_URL` | SQLite 路径，默认 `file:./dev.db` |
 | `NEXTAUTH_SECRET` | 会话密钥，部署前务必更换 |
-| `NEXTAUTH_URL` | 访问地址，如 `http://localhost:3000` |
+| `NEXTAUTH_URL` | 访问地址，如 `http://localhost:3100` |
 | `AI_PROVIDER` | AI 提供商，默认 `minimax` |
 | `<提供商>_API_KEY` | 对应提供商的 API Key |
 

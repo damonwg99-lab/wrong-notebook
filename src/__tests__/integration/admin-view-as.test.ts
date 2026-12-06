@@ -85,7 +85,7 @@ describe('/api/admin/view-as', () => {
         vi.stubEnv('NODE_ENV', 'production');
         vi.stubEnv('NEXTAUTH_URL', '');
 
-        const response = await POST(new Request('http://192.168.1.10:3000/api/admin/view-as', {
+        const response = await POST(new Request('http://192.168.1.10:3100/api/admin/view-as', {
             method: 'POST',
             body: JSON.stringify({ userId: 'child-1' }),
             headers: { 'Content-Type': 'application/json' },

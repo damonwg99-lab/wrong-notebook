@@ -34,7 +34,7 @@ wrong-notebook 是一个错题本 Web 应用：上传题目图片或文字，由
 ```bash
 npm ci --registry=https://registry.npmjs.org
 npx prisma generate
-npm run dev                 # 开发服务器（0.0.0.0:3000）
+npm run dev                 # 开发服务器（0.0.0.0:3100）
 npm run lint                # 出现任何警告即失败
 npm run test:unit
 npm run test:integration

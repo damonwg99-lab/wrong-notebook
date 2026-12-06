@@ -21,7 +21,7 @@ describe("桌面壳内置服务端环境隔离", () => {
             DATABASE_URL: "file:/tmp/host.db",
             CONFIG_DIR: "/tmp/config",
             WRONG_NOTEBOOK_HOME: "/tmp/home",
-            PORT: "3000",
+            PORT: "3100",
             HOSTNAME: "0.0.0.0",
             LANG: "zh_CN.UTF-8",
         };

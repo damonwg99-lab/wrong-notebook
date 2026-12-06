@@ -65,7 +65,7 @@ ENV PRESERVE_EXISTING_DATA=true
 ENV NODE_ENV=production
 # Uncomment the following line in case you want to disable telemetry during runtime.
 ENV NEXT_TELEMETRY_DISABLED=1
-ENV PORT=3000
+ENV PORT=3100
 # set hostname to localhost
 ENV HOSTNAME="0.0.0.0"
 # Point to the persistent data location
@@ -114,10 +114,10 @@ LABEL org.opencontainers.image.source="https://github.com/damonwg99-lab/wrong-no
       org.opencontainers.image.revision="${APP_REVISION}" \
       org.opencontainers.image.version="${APP_VERSION}"
 
-EXPOSE 3000
+EXPOSE 3100
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=45s --retries=4 \
-  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/health').then(async r=>{if(!r.ok||(await r.json()).status!=='ok')process.exit(1);process.exit(0)}).catch(()=>process.exit(1))"
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3100)+'/api/health').then(async r=>{if(!r.ok||(await r.json()).status!=='ok')process.exit(1);process.exit(0)}).catch(()=>process.exit(1))"
 
 # Use entrypoint script to handle DB initialization
 ENTRYPOINT ["./docker-entrypoint.sh"]

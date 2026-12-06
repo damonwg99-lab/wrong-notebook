@@ -31,7 +31,7 @@ const options = {
     cert: fs.readFileSync(CERT_FILE),
 };
 
-const port = parseInt(process.env.PORT || '3000', 10);
+const port = parseInt(process.env.PORT || '3100', 10);
 // 非 root 运行时无法绑定 443 特权端口，默认使用 8443，由 compose 映射到宿主 443
 const httpsPort = parseInt(process.env.HTTPS_PORT || '8443', 10);
 

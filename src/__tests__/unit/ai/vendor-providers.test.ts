@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 
 const mocks = vi.hoisted(() => ({
-    openaiOptions: [] as Array<{ apiKey?: string; baseURL?: string }>,
+    openaiOptions: [] as Array<{ apiKey?: string; baseURL?: string; defaultHeaders?: Record<string, string> }>,
     create: vi.fn(),
     getAppConfig: vi.fn(),
     getServerSession: vi.fn(),
@@ -21,7 +21,7 @@ vi.mock('openai', async () => {
     return {
         default: class MockOpenAI {
             chat = { completions: { create: sdkMethod(mocks.create) } };
-            constructor(options: { apiKey?: string; baseURL?: string }) {
+            constructor(options: { apiKey?: string; baseURL?: string; defaultHeaders?: Record<string, string> }) {
                 mocks.openaiOptions.push(options);
             }
         },
@@ -121,6 +121,9 @@ describe.each(VENDOR_PROVIDER_IDS.filter((id) => id !== 'openai-responses'))('%s
         expect(service.constructor.name).toBe('OpenAIProvider');
         expect(mocks.openaiOptions[0]).toMatchObject({ apiKey: 'vendor-key', baseURL: EXPECTED[id].baseUrl });
         expect(mocks.create.mock.calls[0][0].model).toBe(EXPECTED[id].model);
+        if (id === 'opencode-go') {
+            expect(mocks.openaiOptions[0].defaultHeaders).toMatchObject({ 'x-opencode-session': expect.any(String) });
+        }
     });
 
     it('未填写 API Key：普通渠道报认证错误，本地 Ollama 使用占位 Key', async () => {
@@ -141,6 +144,10 @@ describe.each(VENDOR_PROVIDER_IDS.filter((id) => id !== 'openai-responses'))('%s
         const body = await response.json();
 
         expect(mocks.fetch.mock.calls[0][0]).toBe(`${EXPECTED[id].baseUrl}/models`);
+        if (id === 'opencode-go') {
+            const init = mocks.fetch.mock.calls[0][1] as { headers: Record<string, string> };
+            expect(init.headers['x-opencode-session']).toEqual(expect.any(String));
+        }
         expect(body.models).toHaveLength(1);
         expect(body.models[0]).toMatchObject({ id: EXPECTED[id].model, name: EXPECTED[id].model, owned_by: id, thinking: expect.any(Boolean) });
         if (body.models[0].thinking) {

@@ -6,6 +6,7 @@ import { compactUsage, readRequestId } from './completion';
 import { BaseAIProvider } from './base-provider';
 import { createLogger } from '../logger';
 import { trimTrailingSlashes } from '../utils';
+import { openCodeGoSessionHeaders } from './opencode-go';
 import { withModelOutputLimit } from './truncation';
 import { isAIErrorCode, parseErrorCode } from './error-classification';
 import { normalizeThinkingLevel } from './thinking-level';
@@ -69,7 +70,7 @@ export function createAnthropicClient(baseURL: string, apiKey?: string, authToke
             ? new Anthropic({ ...options, apiKey, authToken: null })
             : new Anthropic({ ...options, apiKey: null, authToken });
     }
-    const defaultHeaders: Record<string, string> = { ...headers, 'anthropic-version': COMPAT_ANTHROPIC_VERSION };
+    const defaultHeaders: Record<string, string> = { ...openCodeGoSessionHeaders(baseURL), ...headers, 'anthropic-version': COMPAT_ANTHROPIC_VERSION };
     if (apiKey) {
         defaultHeaders['x-api-key'] = apiKey;
         return new Anthropic({ ...options, apiKey: null, authToken: null, defaultHeaders });

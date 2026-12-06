@@ -3,6 +3,7 @@ import { withAdmin } from '@/lib/api-handler';
 import { aiModelsBodySchema } from '@/lib/schemas/ai';
 import { DEFAULT_ANTHROPIC_BASE_URL } from '@/lib/ai/anthropic-provider';
 import { isVendorProvider, VENDOR_PRESETS } from '@/lib/ai/vendor-presets';
+import { openCodeGoSessionHeaders } from '@/lib/ai/opencode-go';
 import { resolveThinkingCapability } from '@/lib/ai/thinking-level';
 import type { ThinkingLevel } from '@/lib/ai/thinking-level';
 import type { AiProviderId } from '@/lib/config/types';
@@ -107,6 +108,7 @@ async function fetchOpenAIModels(provider: AiProviderId, apiKey: string, baseUrl
         headers: {
             'Authorization': `Bearer ${apiKey}`,
             'Content-Type': 'application/json',
+            ...openCodeGoSessionHeaders(baseUrl),
         },
         signal: AbortSignal.timeout(MODELS_REQUEST_TIMEOUT_MS),
         redirect: 'error',

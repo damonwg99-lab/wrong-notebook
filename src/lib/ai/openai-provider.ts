@@ -11,6 +11,7 @@ import { isMaxTokensUnsupportedError } from './model-output-limits';
 import { AI_OUTPUT_TRUNCATED, withModelOutputLimit } from './truncation';
 import { isAIErrorCode, parseErrorCode } from './error-classification';
 import { normalizeThinkingLevel, openAICompatibleThinkingParams } from './thinking-level';
+import { openCodeGoSessionHeaders } from './opencode-go';
 import type { ThinkingLevel } from './thinking-level';
 
 const logger = createLogger('ai:openai');
@@ -81,6 +82,7 @@ export class OpenAIProvider extends BaseAIProvider implements AIService {
             baseURL: config?.baseUrl || undefined,
             defaultHeaders: {
                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+                ...openCodeGoSessionHeaders(this.baseURL),
             },
         });
     }
@@ -173,6 +175,7 @@ export class OpenAIProvider extends BaseAIProvider implements AIService {
                     headers: {
                         'Authorization': `Bearer ${this.apiKey}`,
                         'Content-Type': 'application/json',
+                        ...openCodeGoSessionHeaders(this.baseURL),
                     },
                     body: JSON.stringify({
                         model: this.model,

@@ -10,6 +10,7 @@ import type { CompletionResult } from './completion';
 import { AI_IMAGE_NOT_SUPPORTED, isImageUnsupportedError } from './error-classification';
 import { AI_OUTPUT_TRUNCATED, withModelOutputLimit } from './truncation';
 import { normalizeOpenAICompatibleEffort, normalizeThinkingLevel } from './thinking-level';
+import { openCodeGoSessionHeaders } from './opencode-go';
 import type { ThinkingLevel } from './thinking-level';
 import type { ResolvedVendorConfig } from './vendor-presets';
 
@@ -26,7 +27,11 @@ export class OpenAIResponsesProvider extends BaseAIProvider {
         if (!apiKey) throw new Error('AI_AUTH_ERROR: OPENAI_RESPONSES_API_KEY is required');
         this.configuredModel = model;
         this.thinkingLevel = normalizeThinkingLevel(thinkingLevel);
-        this.client = new OpenAI({ apiKey, baseURL: normalizeHttpBaseUrl(baseUrl) });
+        this.client = new OpenAI({
+            apiKey,
+            baseURL: normalizeHttpBaseUrl(baseUrl),
+            defaultHeaders: openCodeGoSessionHeaders(baseUrl),
+        });
     }
 
     protected async complete(request: CompletionRequest): Promise<CompletionResult> {

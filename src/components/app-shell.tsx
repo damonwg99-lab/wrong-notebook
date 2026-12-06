@@ -137,7 +137,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         <Button
                             variant="ghost"
                             size="icon"
-                            className="rounded-full text-foreground"
+                            className="rounded-full text-foreground max-[359px]:hidden"
                             onClick={() => void shareCurrentPage({
                                 fallbackTitle: t.app.title,
                                 copiedMessage: t.app.shareCopied,

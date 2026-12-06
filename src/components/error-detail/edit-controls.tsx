@@ -48,5 +48,5 @@ interface SectionHeaderProps {
 
 /** 卡片或小节的标题行：左侧标题，右侧操作按钮 */
 export function SectionHeader({ title, actions }: SectionHeaderProps) {
-    return <div className="flex justify-between items-center">{title}{actions}</div>;
+    return <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">{title}{actions}</div>;
 }

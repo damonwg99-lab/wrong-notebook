@@ -288,8 +288,8 @@ function ErrorDetailContent() {
                 </div>
 
                 {/* 桌面双列：左侧题目与作答，右侧解析与错因，题目和解析同屏可见；移动端按自然阅读顺序堆叠 */}
-                <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-                    <div className="space-y-6">
+                <div className="grid min-w-0 gap-6 lg:grid-cols-2 lg:items-start">
+                    <div className="min-w-0 space-y-6">
                         <QuestionCard item={item} educationStage={educationStage} saveFields={saveFields} onUpdate={updateItem} reload={reload} onEnlarge={setViewerImageUrl} readOnly={readOnly} />
                         <SubQuestionsCard item={item} saveFields={saveFields} readOnly={readOnly} />
 
@@ -317,7 +317,7 @@ function ErrorDetailContent() {
                         <WrongAnswerCard item={item} saveFields={saveFields} onEnlarge={setViewerImageUrl} readOnly={readOnly} />
                     </div>
 
-                    <div className="space-y-6">
+                    <div className="min-w-0 space-y-6">
                         <MarkdownFieldCard
                             title={t.detail.analysis}
                             value={item.analysis}

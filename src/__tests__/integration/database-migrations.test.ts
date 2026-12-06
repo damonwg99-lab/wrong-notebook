@@ -110,6 +110,24 @@ function expectConstraints() {
         .not.toContain('AiDailyUsage_userId_day_idx');
     expect(database!.prepare('PRAGMA index_list("AiCompletion")').all().map((index) => index.name))
         .toContain('AiCompletion_createdAt_idx');
+    // 生词与笔记新表：结构、索引与外键删除策略
+    for (const table of ['VocabBook', 'VocabWord', 'VocabReviewLog', 'KnownWord', 'DictionaryEntry', 'DictionaryForm', 'Note', 'NoteImage']) {
+        expect(database!.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(table), table).toBeTruthy();
+    }
+    expect(database!.prepare('PRAGMA index_list("VocabWord")').all().map((index) => index.name))
+        .toEqual(expect.arrayContaining([
+            'VocabWord_bookId_lemma_key',
+            'VocabWord_userId_dueAt_idx',
+            'VocabWord_bookId_status_idx',
+            'VocabWord_sourceErrorItemId_idx',
+        ]));
+    expect(database!.prepare('PRAGMA foreign_key_list("Note")').all())
+        .toEqual(expect.arrayContaining([
+            expect.objectContaining({ table: 'User', from: 'createdByUserId', on_delete: 'SET NULL' }),
+            expect.objectContaining({ table: 'ErrorItem', from: 'sourceErrorItemId', on_delete: 'SET NULL' }),
+        ]));
+    expect(database!.prepare('PRAGMA foreign_key_list("VocabWord")').all())
+        .toContainEqual(expect.objectContaining({ table: 'VocabBook', from: 'bookId', on_delete: 'CASCADE' }));
     // 共享错题本按 subjectId + createdAt DESC 查询时命中复合索引，无临时排序
     const plan = database!.prepare('EXPLAIN QUERY PLAN SELECT id FROM "ErrorItem" WHERE "subjectId" = ? ORDER BY "createdAt" DESC')
         .all('math') as { detail: string }[];
@@ -169,6 +187,24 @@ describe('真实 Prisma 数据库迁移', () => {
         expect(() => execFileSync(process.execPath, [resolve('node_modules/prisma/build/index.js'), 'migrate', 'diff',
             '--from-url', 'file:' + databasePath, '--to-schema-datamodel', schemaPath, '--exit-code'], { stdio: 'pipe' })).not.toThrow();
         expect(deploy()).toContain('No pending migrations');
+    }, 120000);
+
+    it('生词与笔记新表在旧库升级后为空，旧数据保持不变', () => {
+        deploy();
+        openDatabase();
+        database!.exec(`
+            INSERT INTO "User" (id, email, password, updatedAt) VALUES ('legacy-user', 'legacy@example.com', 'test-only', '2026-10-01');
+            INSERT INTO "Subject" (id, name, userId, updatedAt) VALUES ('legacy-subject', '数学', 'legacy-user', '2026-10-01');
+            INSERT INTO "KnowledgeTag" (id, name, subject, userId, updatedAt) VALUES ('legacy-tag', '方程', 'math', 'legacy-user', '2026-10-01');
+            INSERT INTO "ErrorItem" (id, userId, originalImageUrl, questionText, updatedAt)
+                VALUES ('legacy-item', 'legacy-user', 'image', '旧题', '2026-10-01');
+        `);
+        expect(database!.prepare('SELECT COUNT(*) AS c FROM "VocabBook"').get()).toEqual({ c: 0 });
+        expect(database!.prepare('SELECT COUNT(*) AS c FROM "VocabWord"').get()).toEqual({ c: 0 });
+        expect(database!.prepare('SELECT COUNT(*) AS c FROM "Note"').get()).toEqual({ c: 0 });
+        expect(database!.prepare('SELECT COUNT(*) AS c FROM "DictionaryEntry"').get()).toEqual({ c: 0 });
+        expect(database!.prepare('SELECT COUNT(*) AS c FROM "ErrorItem"').get()).toEqual({ c: 1 });
+        expect(database!.prepare('SELECT COUNT(*) AS c FROM "KnowledgeTag"').get()).toEqual({ c: 1 });
     }, 120000);
 
     it.each([false, true])('旧库升级保留全部数据与关联（已应用配图比例迁移：%s）', (hasScale) => {

@@ -21,8 +21,11 @@ const SERVER_REQUIRED = [
     '.next/BUILD_ID',
     'node_modules/.prisma/client/index.js',
     'prisma/seed.db',
+    'prisma/seed-data/ecdict-core.ndjson.gz',
     'dist-scripts/scripts/seed-chinese-primary.js',
     'dist-scripts/scripts/seed-university-grades.js',
+    'dist-scripts/scripts/seed-dictionary.js',
+    'dist-scripts/src/lib/vocab/dictionary-seed.js',
 ];
 
 const DESKTOP_DIR = path.join(process.cwd(), 'packaging', 'desktop');

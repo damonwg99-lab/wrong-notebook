@@ -216,6 +216,21 @@ function prepare(options = {}) {
         if (seeded.error) throw seeded.error;
         if (seeded.status !== 0) throw new Error(`${script} 执行失败，已停止启动`);
     }
+    // 核心词典按需补齐；安装包只带核心词典，不支持全量（全量仅 Docker/CLI）。
+    const dictionaryFile = path.join(APP_DIR, 'prisma', 'seed-data', 'ecdict-core.ndjson.gz');
+    if (fs.existsSync(dictionaryFile)) {
+        const seeded = spawnSync(process.execPath, [path.join(APP_DIR, 'dist-scripts', 'scripts', 'seed-dictionary.js'), '--if-empty'], {
+            cwd: APP_DIR,
+            env,
+            stdio: 'inherit',
+            windowsHide: true,
+        });
+        if (seeded.error || seeded.status !== 0) {
+            console.warn('[wrong-notebook] 核心词典导入失败，应用继续启动；可稍后重试 seed-dictionary。');
+        }
+    } else {
+        console.warn('[wrong-notebook] 未找到核心词典文件，生词查词可能不可用。');
+    }
     return { dataDir, dbFile, env, version };
 }
 

@@ -22,6 +22,8 @@ SEED_ADMIN_SCRIPT="/app/dist-scripts/scripts/seed-admin.js"
 REBUILD_TAGS_SCRIPT="/app/dist-scripts/scripts/rebuild-system-tags.js"
 SEED_CHINESE_TAGS_SCRIPT="/app/dist-scripts/scripts/seed-chinese-primary.js"
 SEED_UNIVERSITY_GRADES_SCRIPT="/app/dist-scripts/scripts/seed-university-grades.js"
+SEED_DICTIONARY_SCRIPT="/app/dist-scripts/scripts/seed-dictionary.js"
+CORE_DICTIONARY_FILE="/app/prisma/seed-data/ecdict-core.ndjson.gz"
 
 # 版本优先取构建时按 Git 标签注入的 APP_VERSION，为空时回退到 package.json
 CURRENT_VERSION="${APP_VERSION:-$(node -p "require('./package.json').version" 2>/dev/null || echo "unknown")}"
@@ -126,6 +128,25 @@ else
     as_user node "$SEED_ADMIN_SCRIPT"
 fi
 as_user touch "$SEED_MARKER" 2>/dev/null
+
+# 常规启动时只补齐核心词典；全量词典由 ECDICT_MODE=full 显式开启，缺失时回退核心。
+if [ -f "$SEED_DICTIONARY_SCRIPT" ]; then
+    if [ ! -f "$CORE_DICTIONARY_FILE" ]; then
+        echo "[Entrypoint] 警告: 核心词典文件不存在（$CORE_DICTIONARY_FILE），跳过词典导入。"
+    elif ! as_user node "$SEED_DICTIONARY_SCRIPT" --if-empty; then
+        echo "[Entrypoint] 警告: 核心词典导入失败，应用继续启动；可手动执行 seed-dictionary 重试。"
+    fi
+    if [ "${ECDICT_MODE:-core}" = "full" ]; then
+        FULL_DICTIONARY_FILE="${ECDICT_FULL_FILE:-/app/data/ecdict-full.ndjson.gz}"
+        if [ -f "$FULL_DICTIONARY_FILE" ]; then
+            if ! as_user node "$SEED_DICTIONARY_SCRIPT" --full --file "$FULL_DICTIONARY_FILE" --if-no-full; then
+                echo "[Entrypoint] 警告: 全量词典导入失败，继续使用核心词典。"
+            fi
+        else
+            echo "[Entrypoint] 警告: ECDICT_MODE=full 但未找到 $FULL_DICTIONARY_FILE，继续使用核心词典。"
+        fi
+    fi
+fi
 
 # Check if version changed - rebuild system tags automatically
 if [ "$PREVIOUS_VERSION" != "$CURRENT_VERSION" ]; then

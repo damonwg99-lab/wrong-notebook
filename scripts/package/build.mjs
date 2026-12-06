@@ -87,12 +87,13 @@ function buildSeedDatabase() {
     const scriptsOut = path.join(WORK, 'dist-scripts');
     const env = { DATABASE_URL: `file:${seedDb.split(path.sep).join('/')}` };
     runNodeBin('typescript/bin/tsc', [
-        'scripts/rebuild-system-tags.ts', 'scripts/seed-chinese-primary.ts', 'scripts/seed-university-grades.ts', '--outDir', scriptsOut,
+        'scripts/rebuild-system-tags.ts', 'scripts/seed-chinese-primary.ts', 'scripts/seed-university-grades.ts', 'scripts/seed-dictionary.ts', '--outDir', scriptsOut,
         '--esModuleInterop', '--resolveJsonModule', '--skipLibCheck', '--module', 'commonjs', '--target', 'ES2022',
     ]);
     runNodeBin('prisma/build/index.js', ['migrate', 'deploy'], { env });
     run(process.execPath, ['scripts/seed-admin.js'], { env });
     run(process.execPath, [path.join(scriptsOut, 'scripts', 'rebuild-system-tags.js')], { env });
+    run(process.execPath, [path.join(scriptsOut, 'scripts', 'seed-dictionary.js'), '--if-empty'], { env });
     return seedDb;
 }
 
@@ -136,6 +137,7 @@ function buildBundle() {
     fs.mkdirSync(path.join(BUNDLE, 'prisma'), { recursive: true });
     fs.copyFileSync(path.join(ROOT, 'prisma', 'schema.prisma'), path.join(BUNDLE, 'prisma', 'schema.prisma'));
     copy(path.join(ROOT, 'prisma', 'migrations'), path.join(BUNDLE, 'prisma', 'migrations'));
+    copy(path.join(ROOT, 'prisma', 'seed-data'), path.join(BUNDLE, 'prisma', 'seed-data'));
     fs.copyFileSync(seedDb, path.join(BUNDLE, 'prisma', 'seed.db'));
     copy(path.join(WORK, 'dist-scripts'), path.join(BUNDLE, 'dist-scripts'));
     // 运行时迁移需要 Prisma CLI 和本平台的 schema 引擎（与 Dockerfile 一致）
@@ -179,7 +181,7 @@ function buildDesktop() {
 
 /** electron-builder 的文件过滤规则较多，打包后确认桌面壳与服务端关键文件确实进入安装包 */
 export function verifyDesktopOutput(releaseDir) {
-    const serverRequired = ['launcher.js', 'server.js', '.next/BUILD_ID', 'node_modules/.prisma/client/index.js', 'prisma/seed.db', 'dist-scripts/scripts/seed-chinese-primary.js', 'dist-scripts/scripts/seed-university-grades.js'];
+    const serverRequired = ['launcher.js', 'server.js', '.next/BUILD_ID', 'node_modules/.prisma/client/index.js', 'prisma/seed.db', 'prisma/seed-data/ecdict-core.ndjson.gz', 'dist-scripts/scripts/seed-chinese-primary.js', 'dist-scripts/scripts/seed-university-grades.js', 'dist-scripts/scripts/seed-dictionary.js', 'dist-scripts/src/lib/vocab/dictionary-seed.js'];
     const desktopPkg = readJson(path.join(PACKAGING, 'desktop', 'package.json'));
     const rawFiles = desktopPkg.build?.fileOptions?.files ?? desktopPkg.build?.files;
     const declaredFiles = Array.isArray(rawFiles) ? rawFiles : [];

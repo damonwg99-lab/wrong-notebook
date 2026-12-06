@@ -8,6 +8,8 @@ This is a personal fork with anonymous telemetry and all reporting removed. All 
 
 - Photo / image / text input with AI recognition, answers and explanations
 - Knowledge tags, stage/subject filters, notebooks and sharing
+- English vocabulary: local ECDICT lookup, extraction from mistakes/reading, FSRS review and printable dictation sheets
+- Lightweight notes: six note kinds, images/OCR, Markdown + LaTeX (including chemistry `\ce{}`), search and print
 - Practice, re-answer and mastery tracking
 - Exam generation, print preview and HTML/Word export
 - Figures default to the original photo crop (faster and faithful), with optional AI vector redraw
@@ -25,6 +27,7 @@ npm ci --registry=https://registry.npmjs.org
 cp .env.example .env
 npx prisma migrate dev
 npx prisma db seed
+npm run seed:dictionary
 npm run dev
 ```
 
@@ -58,6 +61,7 @@ Everything can also be configured under Settings after signing in, or through `.
 | `NEXTAUTH_URL` | Public URL, e.g. `http://localhost:3100` |
 | `AI_PROVIDER` | AI provider, default `minimax` |
 | `<PROVIDER>_API_KEY` | API key for that provider |
+| `ECDICT_MODE` | Vocabulary dictionary mode: `core` (default, ~20–30k entries) or `full` (requires your own full NDJSON) |
 
 For an OpenAI-compatible service:
 
@@ -87,6 +91,8 @@ You can also pick "OpenCode Go" under Settings → AI and paste the key there.
 - This fork has **no anonymous telemetry or reporting**. Question content is sent only to the AI provider you configure
 - The GeoGebra demo loads a third-party script from geogebra.org (off by default)
 - Shared question banks default to the local `public/banks/index.json`; override with `NEXT_PUBLIC_QUESTION_BANK_INDEX_URL`
+- Vocabulary data comes from [ECDICT](https://github.com/skywind3000/ECDICT) (MIT). Only the core list is imported by default; dictionary data is not included in user backups
+- Full dictionary: generate `data/ecdict-full.ndjson.gz` with `node scripts/build-ecdict-min.mjs --full`, then import via `ECDICT_MODE=full` or `npm run seed:dictionary -- --full --file ...`; Android builds ship the core list only
 
 ## Development
 
@@ -101,4 +107,4 @@ Commit format: `<type>: <description>`.
 
 ## License
 
-MIT License, see [LICENSE](LICENSE). Based on [wttwins/wrong-notebook](https://github.com/wttwins/wrong-notebook).
+MIT License, see [LICENSE](LICENSE). Based on [wttwins/wrong-notebook](https://github.com/wttwins/wrong-notebook). Third-party notices for the vocabulary dictionary and `ts-fsrs` are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

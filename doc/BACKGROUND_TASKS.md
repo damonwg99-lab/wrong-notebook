@@ -25,6 +25,17 @@
 
 未接入：`/api/reanswer`（录入校对页对未入库题目的文字解题）与 `/api/geogebra-analyze`（未保存草稿）没有稳定的对象标识；不带错题 id 的云端语音请求同理。
 
+## 持久化异步任务（AsyncJob）
+
+`AsyncJob` 是另一套面向用户可见的长时间任务，和上文的进程内防重复机制互补：
+
+- 适用场景：拍照生词提取（`vocab.extract`）、拍笔记 OCR（`note.ocr`）等上传后可以离开页面的任务。
+- 数据在 `AsyncJob` 表中持久化，包含 `payload`/`result` JSON、状态、进度、实体跳转、心跳和重试次数。
+- 创建接口 `POST /api/jobs`，查询/重试/删除分别为 `GET /api/jobs`、`GET/DELETE /api/jobs/:id`、`POST /api/jobs/:id/retry`。
+- 任务类型通过 `src/lib/jobs/definitions.ts` 注册；新增功能只加 handler，不改表结构。
+- 执行使用 Next.js `after()` 在响应返回后运行；每 15 秒更新心跳，服务重启后心跳过期的 `running` 任务会被标记为 `JOB_INTERRUPTED` 失败。
+- 已结束任务保留 7 天；`AsyncJob` 不进入数据备份。
+
 ## 约定
 
 - **target**：操作对象标识，格式 `<对象类型>:<id>:<动作>`，全小写、冒号分隔。

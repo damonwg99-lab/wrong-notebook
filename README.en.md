@@ -8,8 +8,8 @@ This is a personal fork with anonymous telemetry and all reporting removed. All 
 
 - Photo / image / text input with AI recognition, answers and explanations
 - Knowledge tags, stage/subject filters, notebooks and sharing
-- English vocabulary: local ECDICT lookup, extraction from mistakes/reading, FSRS review and printable dictation sheets
-- Lightweight notes: six note kinds, images/OCR, Markdown + LaTeX (including chemistry `\ce{}`), search and print
+- English vocabulary: local ECDICT lookup, extraction from mistakes/reading, background photo OCR, FSRS review and printable dictation sheets
+- Lightweight notes: six note kinds, photo-to-note OCR, Markdown + LaTeX (including chemistry `\ce{}`), search and print
 - Practice, re-answer and mastery tracking
 - Exam generation, print preview and HTML/Word export
 - Figures default to the original photo crop (faster and faithful), with optional AI vector redraw

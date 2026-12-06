@@ -29,6 +29,7 @@ export const ParsedQuestionSchema = z.object({
     hasFigure: z.boolean().optional(), // 题目是否带配图
     figureSvg: z.string().nullable().optional(), // AI 重绘的 SVG 配图（已净化）
     figureImage: z.string().nullable().optional(), // 识别时裁剪的原配图（PNG data URI），重绘失败或选择原图时显示
+    figureSource: z.enum(["svg", "image", "upload"]).optional(), // 配图默认显示来源：AI 重绘 / 裁剪原图 / 上传配图
     source: z.string().trim().max(200).nullish(), // 用户填写的错题来源（如「期中试卷」），AI 不输出
     /** 多小问题目按编号拆出的独立小问；单小问或旧版模型未输出时为空 */
     subQuestions: z.array(SubQuestionSchema).max(MAX_SUB_QUESTIONS).optional(),

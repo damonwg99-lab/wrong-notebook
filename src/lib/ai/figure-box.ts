@@ -22,7 +22,7 @@ export interface PixelRegion {
 const MIN_BOX_SIDE = 20;
 
 /** 四周留白：模型框选常贴边或略小，留白避免裁掉边缘的线条和标注 */
-const PADDING_RATIO = 0.04;
+const PADDING_RATIO = 0.03;
 const MIN_PADDING_PX = 8;
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));

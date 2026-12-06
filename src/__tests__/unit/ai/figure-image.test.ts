@@ -16,10 +16,16 @@ describe('prepareFigureImage', () => {
     it('按配图位置裁剪并把长边放大到 800 像素', async () => {
         const image = await prepareFigureImage(await pageImage(1200, 702), 'image/png', { x1: 300, y1: 300, x2: 700, y2: 700 });
         expect(image).toMatchObject({ mimeType: 'image/png', cropped: true, width: 800 });
-        // 裁剪区域 576×338px（各边留白 4%），按 800/576 放大
-        expect(image.height).toBe(469);
+        // 裁剪区域 552×324px（各边留白 3%），按 800/552 放大
+        expect(image.height).toBe(470);
         const meta = await sharp(Buffer.from(image.base64, 'base64')).metadata();
         expect([meta.width, meta.height]).toEqual([image.width, image.height]);
+    });
+
+    it('把框选后的 JPEG 统一转成 PNG', async () => {
+        const jpeg = await sharp({ create: { width: 1200, height: 702, channels: 3, background: '#fff' } }).jpeg().toBuffer();
+        const image = await prepareFigureImage(jpeg.toString('base64'), 'image/jpeg', null);
+        expect(image).toMatchObject({ mimeType: 'image/png', cropped: false, width: 1200, height: 702 });
     });
 
     it('没有配图位置时用整张图，长边在 800~1600 之间保持原尺寸', async () => {

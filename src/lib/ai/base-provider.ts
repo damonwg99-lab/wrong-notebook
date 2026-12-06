@@ -208,13 +208,12 @@ export abstract class BaseAIProvider implements AIService {
         });
         logger.box('📝 Full System Prompt', systemPrompt.system);
 
-        const startedAt = Date.now();
         try {
             const text = await this.run({ task: 'analyze', system: systemPrompt.system, user: systemPrompt.user, image: { base64: imageBase64, mimeType } });
             logger.box('🤖 AI Raw Response', text);
             const parsedResult = normalizeAiQuestionTags(parseQuestionResponse(text), tagOptions);
             logger.box('✅ Parsed & Validated Result', JSON.stringify(parsedResult, null, 2));
-            return await this.redrawAnalyzedFigure(parsedResult, imageBase64, mimeType, parseFigureBox(extractTag(text, "figure_box")), startedAt);
+            return await this.cropAnalyzedFigure(parsedResult, imageBase64, mimeType, parseFigureBox(extractTag(text, "figure_box")));
         } catch (error) {
             logger.error({ error, stack: error instanceof Error ? error.stack : undefined }, 'Error during AI analysis');
             this.handleError(error);
@@ -393,32 +392,27 @@ export abstract class BaseAIProvider implements AIService {
     }
 
     /**
-     * 识别完成后单独重绘配图：识别只给出配图位置，这里裁剪出配图区域后专门画 SVG。
-     * 重绘失败或剩余时间不足时不影响识别结果，配图留空（识别回复中若仍带 SVG，校验后沿用），用户可在校对页重新生成。
+     * 识别完成后直接裁剪原图中的配图，默认不再调用 AI 重绘。
+     * 裁剪失败不影响识别结果，配图留空，用户可在校对页重新框选或手动重绘。
      */
-    private async redrawAnalyzedFigure(parsed: ParsedQuestion, imageBase64: string, mimeType: string, box: FigureBox | null, startedAt: number): Promise<ParsedQuestion> {
+    private async cropAnalyzedFigure(parsed: ParsedQuestion, imageBase64: string, mimeType: string, box: FigureBox | null): Promise<ParsedQuestion> {
         if (!parsed.hasFigure) return parsed;
-        const deadlineAt = flowDeadline(startedAt);
-        const fallback = async () => {
+        if (!box) {
+            logger.warn({ provider: this.providerName }, 'Figure box missing; skipping figure crop');
+            return { ...parsed, figureSvg: parsed.figureSvg ?? null, figureImage: null, figureSource: parsed.figureSvg ? 'svg' : undefined };
+        }
+        try {
             const image = await prepareFigureImage(imageBase64, mimeType, box);
             return {
                 ...parsed,
-                figureSvg: parsed.figureSvg ? await this.ensureValidFigureSvg(parsed.figureSvg, deadlineAt) : null,
+                figureSvg: parsed.figureSvg ?? null,
                 figureImage: this.toCroppedFigureImage(image),
+                figureSource: 'image',
             };
-        };
-        if (deadlineAt !== undefined && deadlineAt - Date.now() < MIN_FIGURE_REDRAW_MS) {
-            logger.warn({ provider: this.providerName, remainingMs: deadlineAt - Date.now() }, 'Not enough time left to redraw figure after analysis');
-            return fallback();
-        }
-        try {
-            const figure = await this.drawFigure(imageBase64, mimeType, parsed.questionText, { box, deadlineAt });
-            if (figure.figureSvg) return { ...parsed, figureSvg: figure.figureSvg, figureImage: figure.figureImage };
-            logger.warn({ provider: this.providerName, hasBox: !!box }, 'Figure redraw returned no valid SVG');
         } catch (error) {
-            logger.warn({ provider: this.providerName, error }, 'Figure redraw after analysis failed');
+            logger.warn({ provider: this.providerName, error }, 'Figure crop after analysis failed');
+            return { ...parsed, figureSvg: parsed.figureSvg ?? null, figureImage: null, figureSource: parsed.figureSvg ? 'svg' : undefined };
         }
-        return fallback();
     }
 
     async generateFigureSvg(imageBase64: string, mimeType: string, questionText?: string | null): Promise<FigureResult> {

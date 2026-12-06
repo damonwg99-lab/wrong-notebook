@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAIService } from "@/lib/ai";
+import { prepareFigureImage } from "@/lib/ai/figure-image";
 import { consumeAiQuota } from "@/lib/ai-quota";
+import { MAX_PREPARED_FIGURE_IMAGE_LENGTH } from "@/lib/figure-image";
 import { createErrorResponse, ErrorCode, badRequest, internalError, taskAlreadyRunning } from "@/lib/api-errors";
 import { withUser } from "@/lib/api-handler";
 import type { AuthenticatedContext } from "@/lib/api-handler";
@@ -17,6 +19,8 @@ type RouteContext = { params: Promise<{ id: string }> };
 /** 可选的配图裁剪结果（data URL）；未提供时使用任务原图 */
 const figureCropSchema = z.object({
     imageBase64: z.string().max(15 * 1024 * 1024).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/).optional(),
+    /** crop：只按框选区域本地重新裁剪，不调用 AI；ai：默认，交给 AI 重绘 SVG */
+    mode: z.enum(["ai", "crop"]).optional(),
 }).strip();
 
 /**
@@ -45,6 +49,25 @@ async function handlePost(
         const imageBase64 = cropped?.[2] ?? match![2];
         const mimeType = cropped?.[1] ?? match![1];
 
+        // 仅重新裁剪：把前端框选的图片统一转成 PNG 后保存为原配图，不调用 AI、不扣额度
+        if (parsedBody.data.mode === "crop") {
+            if (!cropped) return badRequest("NO_ORIGINAL_IMAGE");
+            const prepared = await prepareFigureImage(cropped[2], cropped[1], null, MAX_PREPARED_FIGURE_IMAGE_LENGTH);
+            if (prepared.mimeType !== "image/png") {
+                logger.error({ mimeType: prepared.mimeType }, "Failed to convert cropped figure to PNG");
+                return internalError("FIGURE_CROP_FAILED");
+            }
+            const figureImage = `data:image/png;base64,${prepared.base64}`;
+            const updated = await updateImportTaskFigure(user.id, id, {
+                hasFigure: true,
+                figureSvg: null,
+                figureImage,
+                figureSource: "image",
+            });
+            if (!updated) return createErrorResponse("IMPORT_TASK_NOT_REVIEWABLE", 409, ErrorCode.CONFLICT);
+            return NextResponse.json(updated);
+        }
+
         // 按目标防重复：同一任务同一时刻只允许一个「重绘配图」任务（reserve 失败返回 409，不扣额度、不调用 AI）
         const target = `import-task:${id}:figure`;
         const handle = reserveBackgroundTask({
@@ -67,7 +90,10 @@ async function handlePost(
         const updated = await runReservedTask(handle, async () => {
             const ai = await getAIService({ userId: user.id, kind: 'figure' });
             const figure = await ai.generateFigureSvg(imageBase64, mimeType, source.questionText);
-            const saved = await updateImportTaskFigure(user.id, id, figure);
+            const saved = await updateImportTaskFigure(user.id, id, {
+                ...figure,
+                figureSource: figure.figureSvg ? "svg" : "image",
+            });
             // 任务在 AI 生成期间被确认入库：写入条件已失配，不覆盖已保存的错题
             if (!saved) throw new Error('IMPORT_TASK_NOT_REVIEWABLE');
             return saved;

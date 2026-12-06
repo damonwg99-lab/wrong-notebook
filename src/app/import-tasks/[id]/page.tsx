@@ -116,7 +116,12 @@ export default function ImportTaskPage() {
     // 后台重绘配图结束后重新读取任务结果，更新编辑器中的配图
     const reloadFigure = async () => {
         const detail = await fetchImportTask(id);
-        return { hasFigure: detail.result?.hasFigure === true, figureSvg: detail.result?.figureSvg ?? null };
+        return {
+            hasFigure: detail.result?.hasFigure === true,
+            figureSvg: detail.result?.figureSvg ?? null,
+            figureImage: detail.result?.figureImage ?? null,
+            figureSource: detail.result?.figureSource === "image" ? "image" as const : detail.result?.figureSvg ? "svg" as const : undefined,
+        };
     };
     const save = async (data: ReviewedQuestion) => {
         const subjectId = task.targetSubjectId ?? data.subjectId ?? null;
@@ -161,7 +166,12 @@ export default function ImportTaskPage() {
             {task.status === "review" && task.result ? (
                 <CorrectionEditor
                     key={task.id}
-                    initialData={{ ...task.result, source: task.result.source ?? task.source }}
+                    initialData={{
+                        ...task.result,
+                        source: task.result.source ?? task.source,
+                        // 默认显示裁剪原图；已有 AI 重绘时按保存的来源显示
+                        figureSource: task.result.figureSource ?? (task.result.figureSvg ? "svg" : task.result.figureImage ? "image" : undefined),
+                    }}
                     imagePreview={image?.data ?? null}
                     onSave={save}
                     onSaveAndNext={queuePosition?.nextId ? saveAndNext : undefined}
@@ -174,6 +184,9 @@ export default function ImportTaskPage() {
                             target={`import-task:${id}:figure`}
                             reload={reloadFigure}
                             hasFigure={Boolean(draft.hasFigure || draft.figureSvg || draft.figureImage)}
+                            figureSource={draft.figureSource}
+                            hasSvg={Boolean(draft.figureSvg)}
+                            hasImage={Boolean(draft.figureImage)}
                             onChange={(figure) => update(figure)}
                         />
                     )}

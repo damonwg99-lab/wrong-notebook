@@ -19,6 +19,9 @@ vi.mock('@/lib/db-write-queue', () => ({ serializeWrite: <T,>(fn: () => Promise<
 vi.mock('next-auth', () => ({ getServerSession: vi.fn(() => Promise.resolve(mocks.session)) }));
 vi.mock('@/lib/auth', () => ({ authOptions: {} }));
 vi.mock('@/lib/logger', () => ({ createLogger: () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }) }));
+vi.mock('@/lib/ai/figure-image', () => ({
+    prepareFigureImage: vi.fn(async (base64: string) => ({ base64, mimeType: 'image/png', width: 10, height: 10, cropped: true })),
+}));
 
 import { POST } from '@/app/api/import-tasks/[id]/figure/route';
 import { getAIService } from '@/lib/ai';
@@ -73,9 +76,30 @@ describe('POST /api/import-tasks/:id/figure', () => {
         const update = mocks.importTask.updateMany.mock.calls[0][0];
         expect(update.where).toEqual({ id: 't1', userId: 'user-1', status: 'review' });
         expect(JSON.parse(update.data.result)).toMatchObject({
-            questionText: '求解方程 x + 2 = 5', answerText: 'x = 3', source: '期中考试', hasFigure: true, figureSvg: svg,
+            questionText: '求解方程 x + 2 = 5', answerText: 'x = 3', source: '期中考试', hasFigure: true, figureSvg: svg, figureSource: 'svg',
         });
-        expect(await response.json()).toEqual({ hasFigure: true, figureSvg: svg });
+        expect(await response.json()).toEqual({ hasFigure: true, figureSvg: svg, figureSource: 'svg' });
+    });
+
+    it('mode=crop 只重新裁剪原图，不调用 AI、不扣额度', async () => {
+        const response = await call({ imageBase64: 'data:image/jpeg;base64,Q0Q=', mode: 'crop' });
+
+        expect(response.status).toBe(200);
+        expect(mocks.generateFigureSvg).not.toHaveBeenCalled();
+        expect(mocks.consumeAiQuota).not.toHaveBeenCalled();
+        const update = mocks.importTask.updateMany.mock.calls[0][0];
+        expect(JSON.parse(update.data.result)).toMatchObject({
+            hasFigure: true,
+            figureSvg: null,
+            figureImage: 'data:image/png;base64,Q0Q=',
+            figureSource: 'image',
+        });
+        expect(await response.json()).toEqual({
+            hasFigure: true,
+            figureSvg: null,
+            figureImage: 'data:image/png;base64,Q0Q=',
+            figureSource: 'image',
+        });
     });
 
     it('优先使用框选的配图区域，而不是整张任务原图', async () => {

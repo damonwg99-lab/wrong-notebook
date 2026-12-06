@@ -47,6 +47,8 @@ describe('ReviewFigureTools', () => {
                     target: 'import-task:t1:figure',
                     reload: vi.fn(),
                     hasFigure: true,
+                    hasSvg: false,
+                    hasImage: false,
                     onChange,
                 }),
             ));
@@ -62,6 +64,35 @@ describe('ReviewFigureTools', () => {
             hasFigure: false,
             figureSvg: null,
             figureImage: null,
+            figureSource: undefined,
         });
+    });
+
+    it('同时有 SVG 和原图时可在两种来源之间切换', async () => {
+        const onChange = vi.fn();
+        root = createRoot(container);
+        await act(async () => {
+            root!.render(createElement(
+                LanguageProvider,
+                null,
+                createElement(ReviewFigureTools, {
+                    endpoint: '/api/import-tasks/t1/figure',
+                    target: 'import-task:t1:figure',
+                    reload: vi.fn(),
+                    hasFigure: true,
+                    hasSvg: true,
+                    hasImage: true,
+                    figureSource: 'svg',
+                    onChange,
+                }),
+            ));
+        });
+
+        const buttons = container.querySelectorAll('button');
+        expect(buttons.length).toBeGreaterThan(1);
+        await act(async () => {
+            buttons[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        });
+        expect(onChange).toHaveBeenCalledWith({ figureSource: 'image' });
     });
 });

@@ -31,6 +31,7 @@ export function parsedQuestionToSavePayload(parsed: ParsedQuestion, options: Par
         hasFigure: parsed.hasFigure ?? false,
         figureSvg: parsed.figureSvg ?? null,
         figureImage: parsed.figureImage ?? null,
+        figureSource: parsed.figureSource,
         questionType: parsed.questionType ?? null,
         subjectId: options.subjectId || undefined,
         subjectName: options.subjectId ? undefined : parsed.subject,

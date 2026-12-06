@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Shapes } from "lucide-react";
+import { Crop, Loader2, Shapes } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ImageCropper } from "@/components/image-cropper";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -14,11 +14,13 @@ import type { ImageRegion } from "@/lib/image-crop";
 import { ImageDecodeError, prepareImage, renderRegion } from "@/lib/image-pipeline";
 import type { PreparedImage } from "@/lib/image-pipeline";
 
-type FigureResult = { hasFigure: boolean; figureSvg: string | null };
+type FigureResult = { hasFigure: boolean; figureSvg: string | null; figureImage?: string | null; figureSource?: "svg" | "image" };
 
 interface RegenerateFigureCommonProps {
     /** 当前题目原图；提供时先框选配图区域再交给 AI */
     originalImageUrl?: string | null;
+    /** ai：AI 重绘 SVG（默认）；crop：只按框选区域重新裁剪，不调用 AI */
+    mode?: "ai" | "crop";
     /** 生成完成后回调新的配图（无配图时为 null） */
     onDone: (figure: FigureResult) => void;
 }
@@ -38,6 +40,7 @@ export function RegenerateFigureButton({
     target: targetProp,
     reload: reloadProp,
     originalImageUrl,
+    mode = "ai",
     onDone,
 }: RegenerateFigureButtonProps) {
     const { t } = useLanguage();
@@ -73,11 +76,12 @@ export function RegenerateFigureButton({
         try {
             const figure = await apiClient.post<FigureResult>(
                 endpoint,
-                imageBase64 ? { imageBase64 } : {},
+                imageBase64 ? { imageBase64, ...(mode === "crop" ? { mode: "crop" } : {}) } : {},
                 { recoverable: true },
             );
             onDone(figure);
-            if (!figure.figureSvg) toast.warning(t.figure.noFigure);
+            if (mode === "crop") toast.success(t.figure.recropDone);
+            else if (!figure.figureSvg) toast.warning(t.figure.noFigure);
         } catch (error) {
             if (error instanceof ApiError && error.status === 409 && (error.data as { code?: string })?.code === "TASK_ALREADY_RUNNING") {
                 toast.info(t.errors.TASK_ALREADY_RUNNING);
@@ -96,7 +100,7 @@ export function RegenerateFigureButton({
     const handleClick = async () => {
         const blob = originalImageUrl ? blobFromDataUrl(originalImageUrl) : null;
         if (!blob) {
-            await regenerate();
+            if (mode === "ai") await regenerate();
             return;
         }
         setPreparing(true);
@@ -140,9 +144,9 @@ export function RegenerateFigureButton({
                     onRegionsSelected={(regions) => void handleRegions(regions)}
                 />
             )}
-            <Button variant="outline" size="sm" onClick={handleClick} disabled={busy} className="flex items-center gap-2">
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Shapes className="h-4 w-4" />}
-                {busy ? t.figure.regenerating : t.figure.regenerate}
+            <Button variant="outline" size="sm" onClick={handleClick} disabled={busy || (mode === "crop" && !originalImageUrl)} className="flex items-center gap-2">
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : mode === "crop" ? <Crop className="h-4 w-4" /> : <Shapes className="h-4 w-4" />}
+                {busy ? (mode === "crop" ? t.figure.recropping : t.figure.regenerating) : (mode === "crop" ? t.figure.recrop : t.figure.regenerate)}
             </Button>
         </>
     );

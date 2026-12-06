@@ -11,7 +11,7 @@ import { isMaxTokensUnsupportedError } from './model-output-limits';
 import { AI_OUTPUT_TRUNCATED, withModelOutputLimit } from './truncation';
 import { isAIErrorCode, parseErrorCode } from './error-classification';
 import { normalizeThinkingLevel, openAICompatibleThinkingParams } from './thinking-level';
-import { openCodeGoSessionHeaders } from './opencode-go';
+import { isOpenCodeGoBaseUrl, openCodeGoSessionHeaders, openCodeGoSessionId } from './opencode-go';
 import type { ThinkingLevel } from './thinking-level';
 
 const logger = createLogger('ai:openai');
@@ -51,6 +51,8 @@ export class OpenAIProvider extends BaseAIProvider implements AIService {
     /** 思考等级；发送为 reasoning_effort */
     protected thinkingLevel?: ThinkingLevel;
     private isLongCat: boolean;
+    /** OpenCode Go 的稳定会话 ID；其他渠道为空 */
+    private openCodeSessionId?: string;
 
     constructor(config?: AIConfig) {
         super();
@@ -66,6 +68,7 @@ export class OpenAIProvider extends BaseAIProvider implements AIService {
         this.apiKey = apiKey;
         this.thinkingLevel = normalizeThinkingLevel(config?.thinkingLevel);
         this.isLongCat = this.baseURL.includes('longcat.chat');
+        this.openCodeSessionId = isOpenCodeGoBaseUrl(this.baseURL) ? openCodeGoSessionId(this.baseURL, this.apiKey) : undefined;
         this.openai = this.createClient(config);
 
         logger.info({
@@ -82,7 +85,7 @@ export class OpenAIProvider extends BaseAIProvider implements AIService {
             baseURL: config?.baseUrl || undefined,
             defaultHeaders: {
                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-                ...openCodeGoSessionHeaders(this.baseURL),
+                ...openCodeGoSessionHeaders(this.baseURL, this.openCodeSessionId),
             },
         });
     }
@@ -175,7 +178,7 @@ export class OpenAIProvider extends BaseAIProvider implements AIService {
                     headers: {
                         'Authorization': `Bearer ${this.apiKey}`,
                         'Content-Type': 'application/json',
-                        ...openCodeGoSessionHeaders(this.baseURL),
+                        ...openCodeGoSessionHeaders(this.baseURL, this.openCodeSessionId),
                     },
                     body: JSON.stringify({
                         model: this.model,

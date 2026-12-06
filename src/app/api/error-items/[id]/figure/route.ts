@@ -79,8 +79,13 @@ async function handlePost(
                 : undefined;
             return prisma.errorItem.update({
                 where: { id },
-                data: { hasFigure: figure.hasFigure, figureSvg: figure.figureSvg, ...(persistedFigureImage ? { figureImage: persistedFigureImage } : {}) },
-                select: { hasFigure: true, figureSvg: true, figureImage: true },
+                data: {
+                    hasFigure: figure.hasFigure,
+                    figureSvg: figure.figureSvg,
+                    ...(figure.figureSvg ? { figureSource: 'svg' } : {}),
+                    ...(persistedFigureImage ? { figureImage: persistedFigureImage } : {}),
+                },
+                select: { hasFigure: true, figureSvg: true, figureImage: true, figureSource: true },
             });
         });
 

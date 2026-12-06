@@ -27,8 +27,8 @@ describe('parseFigureBox', () => {
 describe('figureBoxToRegion', () => {
     it('换算为像素区域并四周留白', () => {
         const region = figureBoxToRegion({ x1: 300, y1: 250, x2: 700, y2: 750 }, 1000, 600);
-        // 留白为宽高的 4%：横向 40px、纵向 24px
-        expect(region).toEqual({ left: 260, top: 126, width: 480, height: 348 });
+        // 留白为宽高的 3%：横向 30px、纵向 18px
+        expect(region).toEqual({ left: 270, top: 132, width: 460, height: 336 });
     });
 
     it('留白不超出图片范围', () => {

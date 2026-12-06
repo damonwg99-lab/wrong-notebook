@@ -10,6 +10,7 @@ This is a personal fork with anonymous telemetry and all reporting removed. All 
 - Knowledge tags, stage/subject filters, notebooks and sharing
 - Practice, re-answer and mastery tracking
 - Exam generation, print preview and HTML/Word export
+- Figures default to the original photo crop (faster and faithful), with optional AI vector redraw
 - Import, export and full backup
 - Desktop app (Windows / macOS / Linux), Docker and source
 

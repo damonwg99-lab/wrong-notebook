@@ -145,6 +145,15 @@ export function NoteEditor({ note, initialKind = "classroom", onSaved, onCancel 
         insertAtCursor(`\n![图片](${token})\n`);
     };
 
+    const removeExistingImage = async (id: string) => {
+        try {
+            await apiClient.delete(`/api/notes/images/${id}`);
+            setImages((value) => value.filter((item) => item.id !== id));
+        } catch {
+            toast.error(t.notes.loadFailed);
+        }
+    };
+
     const urlToDataUrl = async (url: string): Promise<string> => {
         const response = await fetch(url);
         const blob = await response.blob();
@@ -313,7 +322,7 @@ export function NoteEditor({ note, initialKind = "classroom", onSaved, onCancel 
                             <div className="flex gap-1">
                                 <Button type="button" size="sm" variant="outline" className="h-6 flex-1 px-1 text-xs" onClick={() => { void urlToDataUrl(image.url).then(analyzeImage); }} disabled={analyzing}>OCR</Button>
                                 <Button type="button" size="sm" variant="outline" className="h-6 flex-1 px-1 text-xs" onClick={() => insertImage(`note-image:${image.id}`)}>{t.notes.insertImage}</Button>
-                                <Button type="button" size="sm" variant="ghost" className="h-6 px-1" onClick={() => setImages((value) => value.filter((item) => item.id !== image.id))}><Trash2 className="h-3 w-3" /></Button>
+                                <Button type="button" size="sm" variant="ghost" className="h-6 px-1" onClick={() => { void removeExistingImage(image.id); }}><Trash2 className="h-3 w-3" /></Button>
                             </div>
                         </div>
                     ))}

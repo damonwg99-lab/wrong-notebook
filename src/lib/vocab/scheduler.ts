@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createEmptyCard, fsrs, Rating, State } from "ts-fsrs";
-import type { Card } from "ts-fsrs";
+import type { Card, Grade } from "ts-fsrs";
 
 export type ReviewRating = "again" | "hard" | "good" | "easy";
 
@@ -29,7 +29,7 @@ export interface VocabReviewLogState {
     state: string;
 }
 
-const RATING_MAP: Record<ReviewRating, Rating> = {
+const RATING_MAP: Record<ReviewRating, Grade> = {
     again: Rating.Again,
     hard: Rating.Hard,
     good: Rating.Good,

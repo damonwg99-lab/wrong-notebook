@@ -74,6 +74,18 @@ export class MiniMaxCodeProvider implements AIService {
         return this.run((p) => p.fixLatex(...args));
     }
 
+    recognizeText(...args: Parameters<AIService['recognizeText']>) {
+        return this.run((p) => p.recognizeText(...args));
+    }
+
+    analyzeNote(...args: Parameters<AIService['analyzeNote']>) {
+        return this.run((p) => p.analyzeNote(...args));
+    }
+
+    explainVocabulary(...args: Parameters<AIService['explainVocabulary']>) {
+        return this.run((p) => p.explainVocabulary(...args));
+    }
+
     generateSvgAnimation(...args: Parameters<AIService['generateSvgAnimation']>) {
         return this.run((p) => p.generateSvgAnimation(...args));
     }

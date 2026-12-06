@@ -81,6 +81,12 @@ function defaultResponseFor(task: CompletionRequest['task']): string {
             return '{"questions":[]}';
         case 'text-fix':
             return '{"questions":[{"id":"q1","text":"修正后","uncertain":[]}]}';
+        case 'recognize-text':
+            return '课文第一段\n第二段';
+        case 'note-analyze':
+            return '{"title":"课堂笔记","text":"重点内容","summary":"一句话摘要","tags":["分数"]}';
+        case 'vocab-explain':
+            return '{"meaningZh":"跑","usage":"动词","exampleEn":"He runs.","exampleZh":"他跑。"}';
     }
 }
 
@@ -570,5 +576,38 @@ describe('BaseAIProvider 调用总时限', () => {
         const provider = new TestProvider();
         await provider.splitQuestions({ kind: 'text', lines: ['1. 题目'], language: 'zh' });
         expect(vi.getTimerCount()).toBe(0);
+    });
+
+    describe('生词与笔记 AI 方法', () => {
+        let provider: TestProvider;
+        beforeEach(() => {
+            provider = new TestProvider();
+        });
+
+        it('recognizeText 走 vision 任务并返回纯文本', async () => {
+            const result = await provider.recognizeText({ imageBase64: 'QUJD', mimeType: 'image/png' });
+            expect(result.text).toContain('课文第一段');
+            expect(provider.completeText).toHaveBeenCalledWith(expect.objectContaining({
+                task: 'recognize-text',
+                image: { base64: 'QUJD', mimeType: 'image/png' },
+            }));
+        });
+
+        it('analyzeNote 解析 JSON 标题/正文/摘要/标签', async () => {
+            const result = await provider.analyzeNote({ imageBase64: 'QUJD', mimeType: 'image/png', subject: '数学', candidateTags: ['分数'] });
+            expect(result).toMatchObject({ title: '课堂笔记', text: '重点内容', summary: '一句话摘要', tags: ['分数'] });
+            expect(provider.completeText.mock.calls.at(-1)?.[0].task).toBe('note-analyze');
+        });
+
+        it('explainVocabulary 解析释义与例句', async () => {
+            const result = await provider.explainVocabulary({ word: 'run', sentence: 'He runs.' });
+            expect(result).toMatchObject({ meaningZh: '跑', exampleEn: 'He runs.' });
+            expect(provider.completeText.mock.calls.at(-1)?.[0].task).toBe('vocab-explain');
+        });
+
+        it('非法 JSON 会抛错', async () => {
+            provider.completeText.mockResolvedValueOnce('not json');
+            await expect(provider.analyzeNote({ imageBase64: 'QUJD', mimeType: 'image/png' })).rejects.toThrow();
+        });
     });
 });

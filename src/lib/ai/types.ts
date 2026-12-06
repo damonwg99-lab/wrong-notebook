@@ -163,6 +163,35 @@ export interface CandidateTags {
     allowCustom?: boolean;
 }
 
+export interface NoteAnalysisInput {
+    imageBase64: string;
+    mimeType: string;
+    language?: 'zh' | 'en';
+    subject?: string | null;
+    candidateTags?: string[];
+}
+
+export interface NoteAnalysisResult {
+    title: string;
+    text: string;
+    summary: string;
+    tags: string[];
+}
+
+export interface VocabularyExplanationInput {
+    word: string;
+    sentence?: string | null;
+    gradeSemester?: string | null;
+    language?: 'zh' | 'en';
+}
+
+export interface VocabularyExplanationResult {
+    meaningZh: string;
+    usage: string;
+    exampleEn: string;
+    exampleZh: string;
+}
+
 export interface AIService {
     /** 只识别年级学期，用于直接录入或外部识别结果缺少年级的情况。 */
     recognizeGrade(questionText: string): Promise<string | null>;
@@ -192,6 +221,12 @@ export interface AIService {
     splitQuestions(input: QuestionSplitInput): Promise<QuestionSplitResult>;
     /** 修正题目文字：删去混入的草稿、修正 OCR 错字，数字和算式保持原样 */
     fixQuestionText(input: TextFixInput): Promise<TextFixResult>;
+    /** 从图片提取纯文本（OCR），保留换行与编号，不总结 */
+    recognizeText(input: { imageBase64: string; mimeType: string; language?: 'zh' | 'en' }): Promise<{ text: string }>;
+    /** 笔记图片分析：标题、OCR 原文、一句话摘要、候选知识点 */
+    analyzeNote(input: NoteAnalysisInput): Promise<NoteAnalysisResult>;
+    /** 按语境解释生词 */
+    explainVocabulary(input: VocabularyExplanationInput): Promise<VocabularyExplanationResult>;
 }
 
 export interface AIConfig {

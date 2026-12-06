@@ -17,3 +17,6 @@ export * from './exam-grading';
 export * from './tag-suggest';
 export * from './question-split';
 export * from './text-fix';
+export * from './recognize-text';
+export * from './note';
+export * from './vocab';

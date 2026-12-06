@@ -17,7 +17,7 @@ export const AI_PROVIDER_IDS = [
 ] as const satisfies readonly AiProviderId[];
 
 /** 走图片输入的调用：识别、配图重绘、图片分题、带图重新解题 */
-const VISION_TASKS: Record<string, true> = { analyze: true, figure: true, reanswer: true, split: true };
+const VISION_TASKS: Record<string, true> = { analyze: true, figure: true, reanswer: true, split: true, 'recognize-text': true, 'note-analyze': true };
 
 export type AiRouteRole = 'vision' | 'text';
 

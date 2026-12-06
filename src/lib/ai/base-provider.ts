@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { AIService, GradeLevel, ParsedQuestion, DifficultyLevel, ReanswerQuestionResult, GeogebraAnalysisResult, MasteryEvaluationInput, MasteryEvaluationResult, AnswerGradingInput, AnswerGradingResult, ExamAnswerGradingInput, ExamAnswerGradingResult, TagSuggestionInput, TagSuggestionResult, CandidateTags, FigureResult, ReanswerContext } from "./types";
+import type { AIService, GradeLevel, ParsedQuestion, DifficultyLevel, ReanswerQuestionResult, GeogebraAnalysisResult, MasteryEvaluationInput, MasteryEvaluationResult, AnswerGradingInput, AnswerGradingResult, ExamAnswerGradingInput, ExamAnswerGradingResult, TagSuggestionInput, TagSuggestionResult, CandidateTags, FigureResult, ReanswerContext, NoteAnalysisInput, NoteAnalysisResult, VocabularyExplanationInput, VocabularyExplanationResult } from "./types";
 import type { CustomQuestionTypeInfo } from "@/lib/question/custom-question-type";
 import type { LatexFixInput, LatexFixResult } from './latex-fix';
 import type { QuestionSplitInput, QuestionSplitResult } from './question-split';
@@ -10,7 +10,7 @@ import { parseNarration, sanitizeSvgAnimation } from '../svg-animation';
 import type { NarrationSegment } from '../svg-animation';
 import { parseLatexFix } from './latex-fix';
 import { getAppConfig } from '../config';
-import { parseGradeRecognition, parseMasteryEvaluation, parseAnswerGrading, parseExamAnswerGrading, normalizeSubject, parseTagSuggestion, parseDifficultyStars, parseQuestionType, parseFigure } from './schema';
+import { parseGradeRecognition, parseMasteryEvaluation, parseAnswerGrading, parseExamAnswerGrading, normalizeSubject, parseTagSuggestion, parseDifficultyStars, parseQuestionType, parseFigure, parseNoteAnalysis, parseVocabularyExplanation } from './schema';
 import { extractJsonObject } from './json';
 import { extractTag, parseQuestionResponse, splitKnowledgePoints } from './response-parser';
 import { prefetchSubjectTags } from './tag-service';
@@ -32,6 +32,7 @@ import { parseTextFix } from './text-fix';
 import type { CompletionObserver, CompletionResult } from './completion';
 import { completionErrorCode } from './completion';
 import { resolveTeachingRule } from './teaching-rules/router';
+import { generateRecognizeTextPrompt, generateNoteAnalysisPrompt, generateVocabularyExplanationPrompt } from './prompts';
 
 const logger = createLogger('ai:base');
 
@@ -70,7 +71,10 @@ export type CompletionTask =
     | 'svg-animation'
     | 'svg-narration'
     | 'question-split'
-    | 'text-fix';
+    | 'text-fix'
+    | 'recognize-text'
+    | 'note-analyze'
+    | 'vocab-explain';
 
 export interface CompletionRequest {
     task: CompletionTask;
@@ -599,6 +603,52 @@ export abstract class BaseAIProvider implements AIService {
             return parseTextFix(text, input);
         } catch (error) {
             logger.error({ error, stack: error instanceof Error ? error.stack : undefined }, 'Error during text fix');
+            this.handleError(error);
+            throw error;
+        }
+    }
+
+    async recognizeText(input: { imageBase64: string; mimeType: string; language?: 'zh' | 'en' }): Promise<{ text: string }> {
+        const prompt = generateRecognizeTextPrompt(input.language);
+        try {
+            const text = await this.run({
+                task: 'recognize-text',
+                system: prompt.system,
+                user: prompt.user,
+                image: { base64: input.imageBase64, mimeType: input.mimeType },
+            });
+            return { text: text.trim() };
+        } catch (error) {
+            logger.error({ error, stack: error instanceof Error ? error.stack : undefined }, 'Error during text recognition');
+            this.handleError(error);
+            throw error;
+        }
+    }
+
+    async analyzeNote(input: NoteAnalysisInput): Promise<NoteAnalysisResult> {
+        const prompt = generateNoteAnalysisPrompt(input);
+        try {
+            const text = await this.run({
+                task: 'note-analyze',
+                system: prompt.system,
+                user: prompt.user,
+                image: { base64: input.imageBase64, mimeType: input.mimeType },
+            });
+            return parseNoteAnalysis(text);
+        } catch (error) {
+            logger.error({ error, stack: error instanceof Error ? error.stack : undefined }, 'Error during note analysis');
+            this.handleError(error);
+            throw error;
+        }
+    }
+
+    async explainVocabulary(input: VocabularyExplanationInput): Promise<VocabularyExplanationResult> {
+        const prompt = generateVocabularyExplanationPrompt(input);
+        try {
+            const text = await this.run({ task: 'vocab-explain', system: prompt.system, user: prompt.user });
+            return parseVocabularyExplanation(text);
+        } catch (error) {
+            logger.error({ error, stack: error instanceof Error ? error.stack : undefined }, 'Error during vocabulary explanation');
             this.handleError(error);
             throw error;
         }

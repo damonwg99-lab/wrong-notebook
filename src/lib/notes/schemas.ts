@@ -53,3 +53,17 @@ export const noteImageUploadSchema = z.object({
     inline: z.boolean().default(false),
     order: z.number().int().min(0).max(9).default(0),
 });
+
+export const analyzeNoteSchema = z.object({
+    imageBase64: z.string().min(1).max(20 * 1024 * 1024),
+    mimeType: z.string().regex(/^image\/(?:png|jpe?g|webp|gif)$/i),
+    language: z.enum(['zh', 'en']).optional(),
+    subject: z.string().trim().max(30).nullish(),
+    candidateTags: z.array(z.string().trim().min(1).max(100)).max(100).optional(),
+});
+
+export const recognizeTextSchema = z.object({
+    imageBase64: z.string().min(1).max(20 * 1024 * 1024),
+    mimeType: z.string().regex(/^image\/(?:png|jpe?g|webp|gif)$/i),
+    language: z.enum(['zh', 'en']).optional(),
+});

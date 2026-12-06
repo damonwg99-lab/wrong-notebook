@@ -40,6 +40,7 @@ export function VocabExtractDialog({ open, onOpenChange, bookId, source, onAdded
     const [selected, setSelected] = useState<Set<string>>(new Set());
     const [extracting, setExtracting] = useState(false);
     const [adding, setAdding] = useState(false);
+    const [recognizing, setRecognizing] = useState(false);
     const [targetBookId, setTargetBookId] = useState(bookId ?? "");
 
     const handleOpenChange = async (next: boolean) => {
@@ -66,8 +67,28 @@ export function VocabExtractDialog({ open, onOpenChange, bookId, source, onAdded
         [candidates, selected],
     );
 
-    const extract = async () => {
-        setExtracting(true);
+    const recognize = async (file: File) => {
+        setRecognizing(true);
+        try {
+            const dataUrl = await new Promise<string>((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result));
+                reader.onerror = () => reject(reader.error);
+                reader.readAsDataURL(file);
+            });
+            const result = await apiClient.post<{ text: string }>("/api/vocab/recognize", {
+                imageBase64: dataUrl,
+                mimeType: file.type || "image/jpeg",
+            });
+            setText(result.text);
+        } catch {
+            toast.error(t.vocab.loadFailed);
+        } finally {
+            setRecognizing(false);
+        }
+    };
+
+    const extract = async () => {        setExtracting(true);
         try {
             const result = await apiClient.post<VocabExtractResponse>("/api/vocab/extract", {
                 ...(source?.errorItemId ? { errorItemId: source.errorItemId } : {}),
@@ -112,12 +133,30 @@ export function VocabExtractDialog({ open, onOpenChange, bookId, source, onAdded
                     <DialogDescription>{t.vocab.extractHint}</DialogDescription>
                 </DialogHeader>
                 {!source?.errorItemId && !source?.noteId && (
-                    <Textarea
-                        value={text}
-                        onChange={(event) => setText(event.target.value)}
-                        placeholder={t.vocab.pasteText}
-                        className="min-h-32"
-                    />
+                    <div className="space-y-2">
+                        <Textarea
+                            value={text}
+                            onChange={(event) => setText(event.target.value)}
+                            placeholder={t.vocab.pasteText}
+                            className="min-h-32"
+                        />
+                        <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-muted">
+                            {recognizing ? <Loader2 className="h-4 w-4 animate-spin" /> : <span className="text-lg leading-none">📷</span>}
+                            {t.vocab.capture}
+                            <input
+                                type="file"
+                                accept="image/*"
+                                capture="environment"
+                                className="hidden"
+                                disabled={recognizing}
+                                onChange={(event) => {
+                                    const file = event.target.files?.[0];
+                                    if (file) void recognize(file);
+                                    event.target.value = "";
+                                }}
+                            />
+                        </label>
+                    </div>
                 )}
                 <div className="flex items-center justify-between gap-2">
                     <Button type="button" variant="outline" onClick={extract} disabled={extracting || !targetBookId || (!text.trim() && !source?.errorItemId && !source?.noteId)}>

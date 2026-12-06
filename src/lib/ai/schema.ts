@@ -244,3 +244,28 @@ export function parseFigure(hasFigureRaw: string | null | undefined, figureSvgRa
     const figureSvg = sanitizeFigureSvg(figureSvgRaw);
     return { hasFigure: hasFigureRaw?.trim().toLowerCase() === 'true' || figureSvg !== null, figureSvg, figureImage: null };
 }
+
+const NoteAnalysisSchema = z.object({
+    title: z.string().trim().max(200).default(''),
+    text: z.string().max(50000).default(''),
+    summary: z.string().trim().max(500).default(''),
+    tags: z.array(z.string().trim().min(1).max(100)).max(20).default([]),
+});
+
+const VocabularyExplanationSchema = z.object({
+    meaningZh: z.string().trim().min(1).max(2000),
+    usage: z.string().trim().max(2000).default(''),
+    exampleEn: z.string().trim().max(2000).default(''),
+    exampleZh: z.string().trim().max(2000).default(''),
+});
+
+export type NoteAnalysisFromSchema = z.infer<typeof NoteAnalysisSchema>;
+export type VocabularyExplanationFromSchema = z.infer<typeof VocabularyExplanationSchema>;
+
+export function parseNoteAnalysis(text: string): NoteAnalysisFromSchema {
+    return NoteAnalysisSchema.parse(extractJsonObject(text));
+}
+
+export function parseVocabularyExplanation(text: string): VocabularyExplanationFromSchema {
+    return VocabularyExplanationSchema.parse(extractJsonObject(text));
+}

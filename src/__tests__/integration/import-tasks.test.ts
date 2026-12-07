@@ -567,3 +567,27 @@ describe('识别导入任务', () => {
         expect(item.figureImage).toBe(figureImage);
     });
 });
+
+describe('识别任务类型', () => {
+    it('创建生词任务记录目标生词本，不要求错题本', async () => {
+        const book = await database.vocabBook.create({ data: { id: 'vb-1', userId: 'user-1', name: '英语生词' } });
+        const { response, task } = await create({ kind: 'vocab', targetVocabBookId: book.id });
+        expect(response.status).toBe(202);
+        expect(task).toMatchObject({ kind: 'vocab', targetVocabBookId: book.id, mode: 'review' });
+        const stored = await database.importTask.findUniqueOrThrow({ where: { id: task.id } });
+        expect(stored.kind).toBe('vocab');
+        expect(stored.targetVocabBookId).toBe(book.id);
+    });
+
+    it('创建笔记任务记录笔记类型与学科', async () => {
+        const { response, task } = await create({ kind: 'note', noteKind: 'classroom', targetSubjectId: 'math' });
+        expect(response.status).toBe(202);
+        expect(task).toMatchObject({ kind: 'note', noteKind: 'classroom', targetSubjectId: 'math', mode: 'auto' });
+    });
+
+    it('生词任务的目标生词本必须属于当前用户', async () => {
+        const other = await database.vocabBook.create({ data: { id: 'vb-2', userId: 'user-2', name: '别人的生词本' } });
+        const { response } = await create({ kind: 'vocab', targetVocabBookId: other.id });
+        expect(response.status).toBe(400);
+    });
+});

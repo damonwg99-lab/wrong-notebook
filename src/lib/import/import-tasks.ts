@@ -22,11 +22,13 @@ import { z } from "zod";
 import { ParsedQuestionSchema } from "@/lib/ai/schema";
 import type { ParsedQuestion } from "@/lib/ai";
 import { consumeAiQuota, quotaRejectionCode } from "@/lib/ai-quota";
+import type { AiUsageKind } from "@/lib/ai-quota";
 import { createErrorResponse, ErrorCode, notFound, validationError } from "@/lib/api-errors";
 import { MAX_PAPER_LEVEL_LENGTH } from "@/lib/constants/paper-level";
+import { NOTE_KINDS } from "@/lib/notes/note-kind";
 import { describeQuestion } from "@/lib/background-tasks";
 import { getErrorMessage } from "@/lib/error-message";
-import { CLIENT_TIMING_KEYS, IMPORT_TASK_INTERRUPTED_ERROR, isImportTaskKind } from "@/lib/import/import-task-types";
+import { CLIENT_TIMING_KEYS, IMPORT_TASK_INTERRUPTED_ERROR, IMPORT_TASK_KINDS, isImportTaskKind } from "@/lib/import/import-task-types";
 import { purgeImportTasks } from "@/lib/import/import-cleanup";
 import type {
     ImportTaskDetail, ImportTaskKind, ImportTaskListResponse, ImportTaskMode, ImportTaskResult,
@@ -105,10 +107,13 @@ const timingValue = z.number().nonnegative().max(3_600_000);
 
 export const createImportTaskSchema = z.object({
     clientRequestId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
+    kind: z.enum(IMPORT_TASK_KINDS).default('question'),
     imageBase64: z.string().max(MAX_IMAGE_DATA_LENGTH).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/),
     language: z.enum(['zh', 'en']).default('zh'),
     subjectId: z.string().max(100).nullish(),
     targetSubjectId: z.string().max(100).nullish(),
+    targetVocabBookId: z.string().max(100).nullish(),
+    noteKind: z.enum(NOTE_KINDS).nullish(),
     paperLevel: z.string().max(MAX_PAPER_LEVEL_LENGTH).nullish(),
     source: z.string().trim().max(200).nullish(),
     /** 一图多题批量导入始终直接入库 */
@@ -477,8 +482,10 @@ async function fillMissingTags(task: ImportTask & { user: User }, result: Parsed
     }
 }
 
-/** 任务消耗的额度类别：与原图识别路径一致——有原图按 analyze 计，纯文字按 reanswer 计 */
-export function quotaKindOf(task: Pick<ImportTask, 'inputText' | 'imageData'>): 'reanswer' | 'analyze' {
+/** 任务消耗的额度类别：生词/笔记按各自类别；错题有原图按 analyze 计，纯文字按 reanswer 计 */
+export function quotaKindOf(task: Pick<ImportTask, 'inputText' | 'imageData'> & { kind?: string | null }): AiUsageKind {
+    if (task.kind === 'vocab') return 'vocab';
+    if (task.kind === 'note') return 'note';
     if (hasAnalyzableImage(task)) return 'analyze';
     return task.inputText ? 'reanswer' : 'analyze';
 }
@@ -559,11 +566,14 @@ type CreateResult = { response: NextResponse } | { task: ImportTaskDetail; creat
 /** 图片或文字识别任务的共同入参：两者必有一项，图片优先按图片识别 */
 interface PendingImportTaskInput {
     clientRequestId: string;
+    kind?: ImportTaskKind;
     imageBase64?: string;
     inputText?: string;
     language: 'zh' | 'en';
     subjectId?: string | null;
     targetSubjectId?: string | null;
+    targetVocabBookId?: string | null;
+    noteKind?: string | null;
     paperLevel?: string | null;
     source?: string | null;
     mode?: 'auto';
@@ -583,11 +593,26 @@ async function createPendingImportTask(
     });
     if (existing) return { task: toDetail(existing), created: false };
 
-    if (!await ownsNotebook(user.id, input.subjectId) || !await ownsNotebook(user.id, input.targetSubjectId)) {
-        return { response: validationError('IMPORT_TASK_INVALID_NOTEBOOK') };
+    const kind: ImportTaskKind = isImportTaskKind(input.kind) ? input.kind : 'question';
+    if (kind === 'vocab') {
+        if (input.targetVocabBookId) {
+            const book = await prisma.vocabBook.findFirst({ where: { id: input.targetVocabBookId, userId: user.id }, select: { id: true } });
+            if (!book) return { response: validationError('IMPORT_TASK_INVALID_VOCAB_BOOK') };
+        }
+    } else if (kind === 'question') {
+        if (!await ownsNotebook(user.id, input.subjectId) || !await ownsNotebook(user.id, input.targetSubjectId)) {
+            return { response: validationError('IMPORT_TASK_INVALID_NOTEBOOK') };
+        }
+    } else if (input.targetSubjectId) {
+        const subject = await prisma.subject.findFirst({ where: { id: input.targetSubjectId, userId: user.id }, select: { id: true } });
+        if (!subject) return { response: validationError('IMPORT_TASK_INVALID_NOTEBOOK') };
     }
 
-    const mode: ImportTaskMode = input.mode === 'auto' || !user.confirmBeforeImport ? 'auto' : 'review';
+    const mode: ImportTaskMode = kind === 'vocab'
+        ? 'review'
+        : kind === 'note'
+            ? 'auto'
+            : (input.mode === 'auto' || !user.confirmBeforeImport ? 'auto' : 'review');
     const id = randomUUID().replace(/-/g, '');
     // 先登记为本进程执行中，避免创建后、开始执行前被其他请求判为中断
     const release = register(id);
@@ -598,11 +623,14 @@ async function createPendingImportTask(
                 id,
                 userId: user.id,
                 clientRequestId: input.clientRequestId,
+                kind,
                 mode,
                 status: 'analyzing',
                 language: input.language,
                 subjectId: input.subjectId || null,
                 targetSubjectId: input.targetSubjectId || null,
+                targetVocabBookId: input.targetVocabBookId || null,
+                noteKind: input.noteKind || null,
                 paperLevel: input.paperLevel || null,
                 imageData: input.imageBase64 ?? '',
                 inputText: input.inputText ?? null,
@@ -631,7 +659,7 @@ async function createPendingImportTask(
     }
 
     // 只有创建成功的请求计一次额度；超出额度时任务标记失败，可次日重试或丢弃
-    const limited = await serializeWrite(() => consumeAiQuota(user, quotaKindOf({ inputText: input.inputText ?? null, imageData: input.imageBase64 ?? '' })));
+    const limited = await serializeWrite(() => consumeAiQuota(user, quotaKindOf({ kind, inputText: input.inputText ?? null, imageData: input.imageBase64 ?? '' })));
     if (limited) {
         release();
         await markFailed(id, 'analyzing', await quotaRejectionCode(limited));

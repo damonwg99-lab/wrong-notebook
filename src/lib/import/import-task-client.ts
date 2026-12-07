@@ -3,7 +3,7 @@
  */
 import { apiClient } from "@/lib/api-client";
 import type {
-    ClientTimingKey, ImportImageInfo, ImportTaskDetail, ImportTaskListResponse, ImportTaskSummary,
+    ClientTimingKey, ImportImageInfo, ImportTaskDetail, ImportTaskKind, ImportTaskListResponse, ImportTaskSummary,
 } from "@/lib/import/import-task-types";
 
 /** 任务列表变化（新建、确认、重试、丢弃）时广播，入口与列表页立即刷新 */
@@ -21,10 +21,16 @@ export function newClientRequestId(): string {
 }
 
 export interface CreateImportTaskInput {
+    /** 任务类型，缺省为错题 */
+    kind?: ImportTaskKind;
     imageBase64: string;
     language: "zh" | "en";
     subjectId?: string | null;
     targetSubjectId?: string | null;
+    /** 生词任务的目标生词本 */
+    targetVocabBookId?: string | null;
+    /** 笔记任务的笔记类型 */
+    noteKind?: string | null;
     paperLevel?: string | null;
     source?: string | null;
     /** 批量框选始终直接入库 */

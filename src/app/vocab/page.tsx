@@ -2,9 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { BookOpen, Camera, Plus, Printer, Sparkles } from "lucide-react";
-import { ImageCaptureButton } from "@/components/capture/image-capture-button";
-import { JobList } from "@/components/jobs/job-list";
+import { BookOpen, Plus, Printer, Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -23,18 +21,11 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { apiClient } from "@/lib/api-client";
 import { confirmDialog, toast } from "@/lib/feedback";
 import { frontendLogger } from "@/lib/frontend-logger";
-import { fetchAsyncJob, markAsyncJobRead } from "@/lib/jobs/client";
-import type { AsyncJobSummary } from "@/lib/jobs/types";
 import { usePageTitle } from "@/lib/page-title";
 import type { VocabBookSummary, VocabCandidate, VocabStats } from "@/types/vocab";
 
-interface VocabJobResult {
-    candidates?: VocabCandidate[];
-    textLength?: number;
-}
-
 export default function VocabPage() {
-    const { t, language } = useLanguage();
+    const { t } = useLanguage();
     usePageTitle(t.vocab.title);
     const [books, setBooks] = useState<VocabBookSummary[]>([]);
     const [stats, setStats] = useState<VocabStats | null>(null);
@@ -43,7 +34,6 @@ export default function VocabPage() {
     const [name, setName] = useState("");
     const [candidatePrefill, setCandidatePrefill] = useState<VocabCandidate[]>([]);
     const [extractVersion, setExtractVersion] = useState(0);
-    const [jobRefreshKey, setJobRefreshKey] = useState(0);
     const [extractOpen, setExtractOpen] = useState(() => (
         typeof window !== "undefined"
         && new URLSearchParams(window.location.search).get("capture") === "1"
@@ -93,24 +83,6 @@ export default function VocabPage() {
         }
     };
 
-    const openCandidates = async (job: AsyncJobSummary) => {
-        try {
-            const detail = await fetchAsyncJob(job.id);
-            const result = detail.result as VocabJobResult | null;
-            const candidates = result?.candidates ?? [];
-            if (candidates.length === 0) {
-                toast.info(t.vocab.noCandidates);
-                return;
-            }
-            setCandidatePrefill(candidates);
-            setExtractVersion((value) => value + 1);
-            setExtractOpen(true);
-            await markAsyncJobRead(job.id);
-        } catch {
-            toast.error(t.vocab.loadFailed);
-        }
-    };
-
     if (loading) return <PageLoading />;
     const firstBook = books[0];
     return (
@@ -122,30 +94,9 @@ export default function VocabPage() {
                     <>
                         <Button asChild variant="outline"><Link href="/vocab/review"><Sparkles className="mr-2 h-4 w-4" />{t.vocab.review}</Link></Button>
                         {firstBook && <Button asChild variant="outline"><Link href={`/vocab/print?bookId=${firstBook.id}`}><Printer className="mr-2 h-4 w-4" />{t.vocab.print}</Link></Button>}
-                        {firstBook && (
-                            <ImageCaptureButton
-                                kind="vocab.extract"
-                                label={t.vocab.capture}
-                                icon={<Camera className="mr-2 h-4 w-4" />}
-                                variant="outline"
-                                buildInput={({ dataUrl, mimeType }) => ({
-                                    imageBase64: dataUrl,
-                                    mimeType,
-                                    bookId: firstBook.id,
-                                    language,
-                                })}
-                                onCreated={() => setJobRefreshKey((value) => value + 1)}
-                            />
-                        )}
                         {firstBook && <Button type="button" onClick={() => { setCandidatePrefill([]); setExtractVersion((value) => value + 1); setExtractOpen(true); }}><BookOpen className="mr-2 h-4 w-4" />{t.vocab.extract}</Button>}
                     </>
                 )}
-            />
-            <JobList
-                kind="vocab.extract"
-                actionLabel={t.vocab.viewCandidates}
-                onAction={openCandidates}
-                refreshSignal={jobRefreshKey}
             />
             {stats && (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

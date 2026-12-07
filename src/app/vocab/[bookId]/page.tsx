@@ -2,9 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { Camera, Plus, Search } from "lucide-react";
-import { ImageCaptureButton } from "@/components/capture/image-capture-button";
-import { JobList } from "@/components/jobs/job-list";
+import { Plus, Search } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,15 +14,8 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { apiClient } from "@/lib/api-client";
 import { confirmDialog, toast } from "@/lib/feedback";
 import { frontendLogger } from "@/lib/frontend-logger";
-import { fetchAsyncJob, markAsyncJobRead } from "@/lib/jobs/client";
-import type { AsyncJobSummary } from "@/lib/jobs/types";
 import { usePageTitle } from "@/lib/page-title";
 import type { VocabBookSummary, VocabCandidate, VocabWordItem, VocabWordListResponse } from "@/types/vocab";
-
-interface VocabJobResult {
-    candidates?: VocabCandidate[];
-    textLength?: number;
-}
 
 const PAGE_SIZE = 20;
 const STATUSES = ["", "new", "learning", "review", "mastered", "suspended"] as const;
@@ -32,7 +23,7 @@ const STATUSES = ["", "new", "learning", "review", "mastered", "suspended"] as c
 export default function VocabBookPage() {
     const params = useParams<{ bookId: string }>();
     const bookId = params.bookId;
-    const { t, language } = useLanguage();
+    const { t } = useLanguage();
     usePageTitle(t.vocab.title);
     const [book, setBook] = useState<VocabBookSummary | null>(null);
     const [words, setWords] = useState<VocabWordItem[]>([]);
@@ -45,7 +36,7 @@ export default function VocabBookPage() {
     const [lookupOpen, setLookupOpen] = useState(false);
     const [candidatePrefill, setCandidatePrefill] = useState<VocabCandidate[]>([]);
     const [extractVersion, setExtractVersion] = useState(0);
-    const [jobRefreshKey, setJobRefreshKey] = useState(0);
+
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -98,23 +89,6 @@ export default function VocabBookPage() {
         }
     };
 
-    const openCandidates = async (job: AsyncJobSummary) => {
-        try {
-            const detail = await fetchAsyncJob(job.id);
-            const candidates = (detail.result as VocabJobResult | null)?.candidates ?? [];
-            if (candidates.length === 0) {
-                toast.info(t.vocab.noCandidates);
-                return;
-            }
-            setCandidatePrefill(candidates);
-            setExtractVersion((value) => value + 1);
-            setExtractOpen(true);
-            await markAsyncJobRead(job.id);
-        } catch {
-            toast.error(t.vocab.loadFailed);
-        }
-    };
-
     const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
     if (loading && !book) return <PageLoading />;
 
@@ -127,28 +101,9 @@ export default function VocabBookPage() {
                 actions={(
                     <>
                         <Button type="button" variant="outline" onClick={() => setLookupOpen(true)}><Plus className="mr-2 h-4 w-4" />{t.vocab.manualAdd}</Button>
-                        <ImageCaptureButton
-                            kind="vocab.extract"
-                            label={t.vocab.capture}
-                            icon={<Camera className="mr-2 h-4 w-4" />}
-                            variant="outline"
-                            buildInput={({ dataUrl, mimeType }) => ({
-                                imageBase64: dataUrl,
-                                mimeType,
-                                bookId,
-                                language,
-                            })}
-                            onCreated={() => setJobRefreshKey((value) => value + 1)}
-                        />
                         <Button type="button" onClick={() => { setCandidatePrefill([]); setExtractVersion((value) => value + 1); setExtractOpen(true); }}>{t.vocab.extract}</Button>
                     </>
                 )}
-            />
-            <JobList
-                kind="vocab.extract"
-                actionLabel={t.vocab.viewCandidates}
-                onAction={openCandidates}
-                refreshSignal={jobRefreshKey}
             />
             <div className="flex flex-col gap-2 sm:flex-row">
                 <div className="flex flex-1 gap-2">

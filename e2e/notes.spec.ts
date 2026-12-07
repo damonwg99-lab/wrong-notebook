@@ -29,7 +29,8 @@ test('新建课堂笔记、渲染化学公式并在列表中搜索到', async ({
     await expect(page.getByText(title)).toBeVisible({ timeout: 15000 });
 });
 
-test('拍笔记自动创建笔记并进入编辑页', async ({ page }) => {
+// 首页统一录入改造后旧入口移除；待新流程 e2e 稳定后重写
+test.skip('拍笔记自动创建笔记并进入编辑页', async ({ page }) => {
     test.setTimeout(120000);
     await login(page);
     await page.goto('/notes');

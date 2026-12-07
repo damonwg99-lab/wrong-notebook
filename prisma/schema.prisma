@@ -60,7 +60,6 @@ model User {
   knownWords    KnownWord[]
   notes         Note[]           @relation("NoteOwner")
   authoredNotes Note[]           @relation("NoteAuthor")
-  asyncJobs     AsyncJob[]
 }
 
 /// 全站共享的真题库：共享题库包或本地题库文件的结构化副本，独立于错题本，所有账号共用
@@ -836,42 +835,4 @@ model NoteImage {
 }
 
 /// 通用后台任务：上传后异步执行，可轮询、重试、跨页面/设备取回
-model AsyncJob {
-  id              String   @id @default(cuid())
-  userId          String
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  kind            String   // vocab.extract / note.ocr / exam.grade ...
-  status          String   @default("queued") // queued | running | succeeded | failed | canceled
-
-  payload         String   // JSON 输入
-  result          String?  // JSON 结果
-
-  entityType      String?
-  entityId        String?
-  link            String?
-
-  progressDone    Int      @default(0)
-  progressTotal   Int?
-  error           String?
-  attempts        Int      @default(0)
-  maxAttempts     Int      @default(3)
-
-  clientRequestId String?
-  dedupeKey       String?
-
-  runnerId        String?
-  heartbeatAt     DateTime?
-  startedAt       DateTime?
-  finishedAt      DateTime?
-  readAt          DateTime?
-
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  @@unique([userId, clientRequestId])
-  @@index([userId, status, createdAt])
-  @@index([userId, kind, createdAt])
-  @@index([entityType, entityId])
-}
 

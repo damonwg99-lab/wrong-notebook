@@ -2,9 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Camera, Plus, Search } from "lucide-react";
-import { ImageCaptureButton } from "@/components/capture/image-capture-button";
-import { JobList } from "@/components/jobs/job-list";
+import { Plus, Search } from "lucide-react";
 import { NoteCard } from "@/components/notes/note-card";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
@@ -20,7 +18,7 @@ import type { NoteListResponse } from "@/types/note";
 const PAGE_SIZE = 20;
 
 export default function NotesPage() {
-    const { t, language } = useLanguage();
+    const { t } = useLanguage();
     usePageTitle(t.notes.title);
     const [data, setData] = useState<NoteListResponse | null>(null);
     const [loading, setLoading] = useState(true);
@@ -28,7 +26,7 @@ export default function NotesPage() {
     const [kind, setKind] = useState("");
     const [sourceType, setSourceType] = useState("");
     const [page, setPage] = useState(1);
-    const [jobRefreshKey, setJobRefreshKey] = useState(0);
+
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -68,22 +66,9 @@ export default function NotesPage() {
                 description={t.notes.subtitle}
                 actions={(
                     <>
-                        <ImageCaptureButton
-                            kind="note.ocr"
-                            label={t.notes.capture}
-                            icon={<Camera className="mr-2 h-4 w-4" />}
-                            variant="outline"
-                            buildInput={({ dataUrl, mimeType }) => ({ imageBase64: dataUrl, mimeType, language })}
-                            onCreated={() => setJobRefreshKey((value) => value + 1)}
-                        />
                         <Button asChild><Link href="/notes/new?kind=classroom"><Plus className="mr-2 h-4 w-4" />{t.notes.newNote}</Link></Button>
                     </>
                 )}
-            />
-            <JobList
-                kind="note.ocr"
-                refreshSignal={jobRefreshKey}
-                onJobSucceeded={() => { void load(); }}
             />
             <div className="flex flex-col gap-2 sm:flex-row">
                 <div className="flex flex-1 gap-2">

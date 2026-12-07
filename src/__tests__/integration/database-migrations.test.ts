@@ -111,7 +111,7 @@ function expectConstraints() {
     expect(database!.prepare('PRAGMA index_list("AiCompletion")').all().map((index) => index.name))
         .toContain('AiCompletion_createdAt_idx');
     // 生词与笔记新表：结构、索引与外键删除策略
-    for (const table of ['VocabBook', 'VocabWord', 'VocabReviewLog', 'KnownWord', 'DictionaryEntry', 'DictionaryForm', 'Note', 'NoteImage', 'AsyncJob']) {
+    for (const table of ['VocabBook', 'VocabWord', 'VocabReviewLog', 'KnownWord', 'DictionaryEntry', 'DictionaryForm', 'Note', 'NoteImage']) {
         expect(database!.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(table), table).toBeTruthy();
     }
     expect(database!.prepare('PRAGMA index_list("VocabWord")').all().map((index) => index.name))
@@ -202,7 +202,6 @@ describe('真实 Prisma 数据库迁移', () => {
         expect(database!.prepare('SELECT COUNT(*) AS c FROM "VocabBook"').get()).toEqual({ c: 0 });
         expect(database!.prepare('SELECT COUNT(*) AS c FROM "VocabWord"').get()).toEqual({ c: 0 });
         expect(database!.prepare('SELECT COUNT(*) AS c FROM "Note"').get()).toEqual({ c: 0 });
-        expect(database!.prepare('SELECT COUNT(*) AS c FROM "AsyncJob"').get()).toEqual({ c: 0 });
         expect(database!.prepare('SELECT COUNT(*) AS c FROM "DictionaryEntry"').get()).toEqual({ c: 0 });
         expect(database!.prepare('SELECT COUNT(*) AS c FROM "ErrorItem"').get()).toEqual({ c: 1 });
         expect(database!.prepare('SELECT COUNT(*) AS c FROM "KnowledgeTag"').get()).toEqual({ c: 1 });

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { AlertCircle, CheckCircle2, Clock3, Loader2, PencilLine } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -59,6 +60,7 @@ export function ImportTaskCard({ task, now, onReview, onViewItem, onRetry, onDis
                 <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">{t.importTasks.status[task.status]}</span>
+                        <Badge variant="outline">{t.importTasks.kind[task.kind]}</Badge>
                         <span className="text-xs text-muted-foreground">{t.importTasks.mode[task.mode]}</span>
                         {task.unread && <Badge>{t.importTasks.unread}</Badge>}
                     </div>
@@ -71,10 +73,10 @@ export function ImportTaskCard({ task, now, onReview, onViewItem, onRetry, onDis
                         />
                     )}
                     {task.excerpt && <p className="break-words text-muted-foreground">{task.excerpt}</p>}
-                    {task.status === "saved" && !task.errorItemId && (
+                    {task.status === "saved" && task.kind === "question" && !task.errorItemId && (
                         <p className="text-xs text-muted-foreground">{t.importTasks.itemDeleted}</p>
                     )}
-                    {task.status === "saved" && task.errorItemId && (
+                    {task.status === "saved" && task.kind === "question" && task.errorItemId && (
                         <p className="text-xs text-green-700 dark:text-green-300">
                             {task.duplicate
                                 ? t.importTasks.duplicateSaved
@@ -100,9 +102,23 @@ export function ImportTaskCard({ task, now, onReview, onViewItem, onRetry, onDis
                 </div>
             </div>
             <div className="flex flex-wrap justify-end gap-2">
-                {task.status === "review" && onReview && <Button size="sm" onClick={onReview}>{t.importTasks.continueReview}</Button>}
-                {task.status === "saved" && task.errorItemId && onViewItem && (
+                {task.status === "review" && onReview && (
+                    <Button size="sm" onClick={onReview}>
+                        {task.kind === "vocab" ? t.importTasks.selectVocab : t.importTasks.continueReview}
+                    </Button>
+                )}
+                {task.status === "saved" && task.kind === "question" && task.errorItemId && onViewItem && (
                     <Button size="sm" variant="outline" onClick={onViewItem}>{t.importTasks.viewItem}</Button>
+                )}
+                {task.status === "saved" && task.kind === "vocab" && task.link && (
+                    <Button asChild size="sm" variant="outline">
+                        <Link href={task.link}>{t.importTasks.viewVocab}</Link>
+                    </Button>
+                )}
+                {task.status === "saved" && task.kind === "note" && task.link && (
+                    <Button asChild size="sm">
+                        <Link href={task.link}>{t.importTasks.editNote}</Link>
+                    </Button>
                 )}
                 {task.status === "failed" && onRetry && <Button size="sm" onClick={onRetry}>{t.importTasks.retry}</Button>}
                 {task.status !== "saving" && task.status !== "saved" && onDiscard && (

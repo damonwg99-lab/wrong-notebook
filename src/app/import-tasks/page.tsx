@@ -45,7 +45,7 @@ export default function ImportTasksPage() {
         ...(view?.tasks ?? []).map((task) => ({ kind: "task" as const, createdAt: task.createdAt, task })),
     ].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [view]);
     const reviewTaskIds = useMemo(
-        () => (view?.tasks ?? []).filter((task) => task.status === "review").map((task) => task.id),
+        () => (view?.tasks ?? []).filter((task) => task.status === "review" && task.kind === "question").map((task) => task.id),
         [view],
     );
     const savedItemIds = useMemo(

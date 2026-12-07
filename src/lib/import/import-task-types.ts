@@ -3,10 +3,37 @@
  */
 import type { ParsedQuestion } from "@/lib/ai";
 import type { ImportBatchSummary } from "@/lib/import/import-batch-types";
+import type { VocabCandidate } from "@/lib/vocab/candidates";
 
 export const IMPORT_TASK_STATUSES = ['analyzing', 'review', 'saving', 'saved', 'failed'] as const;
 export type ImportTaskStatus = typeof IMPORT_TASK_STATUSES[number];
 export type ImportTaskMode = 'review' | 'auto';
+
+/** 识别任务类型：错题、生词、笔记 */
+export const IMPORT_TASK_KINDS = ['question', 'vocab', 'note'] as const;
+export type ImportTaskKind = (typeof IMPORT_TASK_KINDS)[number];
+
+export function isImportTaskKind(value: unknown): value is ImportTaskKind {
+    return typeof value === 'string' && (IMPORT_TASK_KINDS as readonly string[]).includes(value);
+}
+
+/** 生词任务的结果：识别出的候选词 */
+export interface VocabTaskResult {
+    candidates: VocabCandidate[];
+    textLength: number;
+}
+
+/** 笔记任务的结果：已创建的笔记与 OCR 摘要 */
+export interface NoteTaskResult {
+    noteId: string;
+    title: string;
+    text: string;
+    summary: string;
+    tags: string[];
+    ocrFailed?: boolean;
+}
+
+export type ImportTaskResult = ParsedQuestion | VocabTaskResult | NoteTaskResult;
 
 /** 仍在服务端执行的状态 */
 export const ACTIVE_IMPORT_TASK_STATUSES: readonly ImportTaskStatus[] = ['analyzing', 'saving'];
@@ -43,10 +70,20 @@ export interface ImportImageInfo {
 /** 任务列表中的摘要（不含图片与完整识别结果） */
 export interface ImportTaskSummary {
     id: string;
+    kind: ImportTaskKind;
     status: ImportTaskStatus;
     mode: ImportTaskMode;
     subjectId: string | null;
     targetSubjectId: string | null;
+    /** 生词任务的目标生词本 */
+    targetVocabBookId: string | null;
+    /** 笔记任务的笔记类型 */
+    noteKind: string | null;
+    /** 结果实体：note | vocabBook */
+    entityType: string | null;
+    entityId: string | null;
+    /** 结果页链接，如 /notes/<id>?edit=1 */
+    link: string | null;
     /** 题干开头，识别完成后才有 */
     excerpt: string | null;
     /** 所属多题批次；单独上传的任务为空 */
@@ -68,6 +105,7 @@ export interface ImportTaskSummary {
 
 /** 单个任务详情：含待校对的识别结果；题目图片只在请求时（校对页）返回，其余为 null */
 export interface ImportTaskDetail extends ImportTaskSummary {
+    /** Task 2 起改为 ImportTaskResult，按 kind 解析 */
     result: ParsedQuestion | null;
     imageData: string | null;
     paperLevel: string | null;

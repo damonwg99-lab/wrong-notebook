@@ -31,10 +31,16 @@ const image = {
 function taskDetail(status: ImportTaskDetail["status"], errorItemId: string | null = null): ImportTaskDetail {
     return {
         id: "task-1",
+        kind: "question",
         status,
         mode: "auto",
         subjectId: null,
         targetSubjectId: null,
+        targetVocabBookId: null,
+        noteKind: null,
+        entityType: null,
+        entityId: null,
+        link: null,
         excerpt: null,
         batchId: null,
         batchItemKey: null,

@@ -574,11 +574,17 @@ model ImportTask {
   userId          String
   user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   clientRequestId String? // 前端生成的幂等键：同一用户重复提交时返回同一任务
+  kind            String       @default("question") // question 错题 | vocab 生词 | note 笔记
   mode            String // review 待人工校对 | auto 识别后直接入库（创建时按「导入前人工确认」决定）
   status          String       @default("analyzing") // analyzing 识别中 | review 待校对 | saving 保存中 | saved 已保存 | failed 失败
   language        String       @default("zh")
   subjectId       String? // 识别时参考的错题本（决定候选知识点）
   targetSubjectId String? // 固定放入的错题本；为空时按识别学科匹配或在校对页选择
+  targetVocabBookId String? // 生词任务的目标生词本
+  noteKind        String? // 笔记任务的笔记类型（六类之一）
+  entityType      String? // 结果实体：note | vocabBook
+  entityId        String?
+  link            String? // 结果页链接，如 /notes/<id>?edit=1
   paperLevel      String? // 指定的卷别分组
   imageData       String // 压缩后的题目图片（data URL），入库后清空，原图保存在错题中
   source          String? // 错题来源（如「期中试卷」），入库时写入错题

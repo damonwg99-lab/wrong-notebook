@@ -6,10 +6,16 @@ import type { ImportTaskListResponse, ImportTaskStatus, ImportTaskSummary } from
 function task(id: string, status: ImportTaskStatus): ImportTaskSummary {
     return {
         id,
+        kind: "question",
         status,
         mode: "review",
         subjectId: null,
         targetSubjectId: null,
+        targetVocabBookId: null,
+        noteKind: null,
+        entityType: null,
+        entityId: null,
+        link: null,
         excerpt: null,
         batchId: null,
         batchItemKey: null,

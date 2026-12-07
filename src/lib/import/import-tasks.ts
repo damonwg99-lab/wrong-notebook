@@ -26,10 +26,10 @@ import { createErrorResponse, ErrorCode, notFound, validationError } from "@/lib
 import { MAX_PAPER_LEVEL_LENGTH } from "@/lib/constants/paper-level";
 import { describeQuestion } from "@/lib/background-tasks";
 import { getErrorMessage } from "@/lib/error-message";
-import { CLIENT_TIMING_KEYS, IMPORT_TASK_INTERRUPTED_ERROR } from "@/lib/import/import-task-types";
+import { CLIENT_TIMING_KEYS, IMPORT_TASK_INTERRUPTED_ERROR, isImportTaskKind } from "@/lib/import/import-task-types";
 import { purgeImportTasks } from "@/lib/import/import-cleanup";
 import type {
-    ImportTaskDetail, ImportTaskListResponse, ImportTaskMode, ImportTaskStatus, ImportTaskSummary, ImportTaskTimings,
+    ImportTaskDetail, ImportTaskKind, ImportTaskListResponse, ImportTaskMode, ImportTaskStatus, ImportTaskSummary, ImportTaskTimings,
 } from "@/lib/import/import-task-types";
 import { createLogger } from "@/lib/logger";
 import { parsedQuestionToSavePayload } from "@/lib/question/parsed-question-payload";
@@ -145,7 +145,9 @@ export type TaskWithItem = ImportTask & { errorItem: { shortId: string | null; s
 export const withItem = { errorItem: { select: { shortId: true, seqNo: true, subject: { select: { name: true } } } } } satisfies Prisma.ImportTaskInclude;
 /** 列表轮询只读取元数据，不加载题目图片 */
 export const summarySelect = {
-    id: true, status: true, mode: true, subjectId: true, targetSubjectId: true, result: true, error: true, batchId: true, batchItemKey: true,
+    id: true, kind: true, status: true, mode: true, subjectId: true, targetSubjectId: true,
+    targetVocabBookId: true, noteKind: true, entityType: true, entityId: true, link: true,
+    result: true, error: true, batchId: true, batchItemKey: true,
     errorItemId: true, duplicate: true, readAt: true, attempts: true, timings: true, createdAt: true, finishedAt: true,
     ...withItem,
 } satisfies Prisma.ImportTaskSelect;
@@ -156,10 +158,16 @@ export function toSummary(task: SummaryRow): ImportTaskSummary {
     const status = task.status as ImportTaskStatus;
     return {
         id: task.id,
+        kind: (isImportTaskKind(task.kind) ? task.kind : 'question') as ImportTaskKind,
         status,
         mode: task.mode as ImportTaskMode,
         subjectId: task.subjectId,
         targetSubjectId: task.targetSubjectId,
+        targetVocabBookId: task.targetVocabBookId,
+        noteKind: task.noteKind,
+        entityType: task.entityType,
+        entityId: task.entityId,
+        link: task.link,
         excerpt: result ? describeQuestion({ questionText: result.questionText }) : null,
         batchId: task.batchId,
         batchItemKey: task.batchItemKey,

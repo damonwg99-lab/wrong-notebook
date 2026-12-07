@@ -21,6 +21,10 @@ import type { ImportTask, Prisma, User } from "@prisma/client";
 import { z } from "zod";
 import { ParsedQuestionSchema } from "@/lib/ai/schema";
 import type { ParsedQuestion } from "@/lib/ai";
+import { getAIService } from "@/lib/ai";
+import { createNote, updateNote } from "@/lib/notes/service";
+import type { NoteKind } from "@/lib/notes/note-kind";
+import { extractCandidates } from "@/lib/vocab/extract";
 import { consumeAiQuota, quotaRejectionCode } from "@/lib/ai-quota";
 import type { AiUsageKind } from "@/lib/ai-quota";
 import { createErrorResponse, ErrorCode, notFound, validationError } from "@/lib/api-errors";
@@ -510,6 +514,8 @@ async function executeTask(id: string): Promise<void> {
     try {
         let task = await prisma.importTask.findUnique({ where: { id }, include: { user: true } });
         if (!task) return;
+        if (task.kind === 'vocab') return await executeVocabTask(task);
+        if (task.kind === 'note') return await executeNoteTask(task);
         const { user } = task;
 
         if (task.status === 'analyzing') {
@@ -561,9 +567,127 @@ async function executeTask(id: string): Promise<void> {
     }
 }
 
-type CreateResult = { response: NextResponse } | { task: ImportTaskDetail; created: boolean };
+/** 生词任务：OCR 图片 → 本地提取候选；完成后进入 review 等用户勾选 */
+async function executeVocabTask(task: ImportTask & { user: User }): Promise<void> {
+    if (task.status !== 'analyzing') return;
+    const started = Date.now();
+    try {
+        const mimeType = /^data:([^;]+);/.exec(task.imageData)?.[1] ?? 'image/jpeg';
+        const ai = await getAIService({ userId: task.userId, kind: 'vocab' });
+        const recognized = await ai.recognizeText({
+            imageBase64: task.imageData,
+            mimeType,
+            language: task.language as 'zh' | 'en',
+        });
+        const extracted = await extractCandidates(
+            task.userId,
+            { kind: 'text', text: recognized.text },
+            { bookId: task.targetVocabBookId ?? undefined },
+        );
+        await serializeWrite(() => prisma.importTask.updateMany({
+            where: { id: task.id, status: 'analyzing' },
+            data: {
+                status: 'review',
+                result: JSON.stringify(extracted),
+                error: null,
+                finishedAt: new Date(),
+                readAt: null,
+                heartbeatAt: new Date(),
+                timings: mergeTimings(task.timings, { server: { analyze: Date.now() - started } }),
+            },
+        }));
+        logger.info({ taskId: task.id, candidates: extracted.candidates.length }, 'Vocab task analyzed');
+    } catch (error) {
+        const message = getErrorMessage(error);
+        logger.error({ taskId: task.id, error: message }, 'Vocab task analysis failed');
+        await markFailed(task.id, 'analyzing', message.slice(0, 200));
+    }
+}
 
-/** 图片或文字识别任务的共同入参：两者必有一项，图片优先按图片识别 */
+/** 笔记任务：OCR → 创建或更新笔记；失败时保留原图并尽量建空笔记 */
+async function executeNoteTask(task: ImportTask & { user: User }): Promise<void> {
+    if (task.status !== 'analyzing') return;
+    const mimeType = /^data:([^;]+);/.exec(task.imageData)?.[1] ?? 'image/jpeg';
+    const noteKind = (task.noteKind ?? 'classroom') as NoteKind;
+    const existing = task.entityId
+        ? await prisma.note.findFirst({ where: { id: task.entityId, userId: task.userId }, select: { id: true, title: true, content: true } })
+        : null;
+    try {
+        const ai = await getAIService({ userId: task.userId, kind: 'note' });
+        const analyzed = await ai.analyzeNote({
+            imageBase64: task.imageData,
+            mimeType,
+            language: task.language as 'zh' | 'en',
+        });
+        let noteId: string;
+        if (existing) {
+            const updated = await updateNote(task.userId, existing.id, {
+                title: analyzed.title || existing.title,
+                content: analyzed.text || existing.content,
+                ocrText: analyzed.text || null,
+                tagNames: analyzed.tags,
+            });
+            noteId = updated.id;
+        } else {
+            const created = await createNote(task.userId, task.userId, {
+                kind: noteKind,
+                title: analyzed.title,
+                content: analyzed.text,
+                ocrText: analyzed.text,
+                subjectId: task.targetSubjectId,
+                tagNames: analyzed.tags,
+                images: [{ dataUrl: task.imageData, inline: false, order: 0 }],
+            });
+            noteId = created.id;
+        }
+        await serializeWrite(() => prisma.importTask.updateMany({
+            where: { id: task.id, status: 'analyzing' },
+            data: {
+                status: 'saved',
+                result: JSON.stringify({ noteId, ...analyzed }),
+                entityType: 'note',
+                entityId: noteId,
+                link: `/notes/${noteId}?edit=1`,
+                error: null,
+                finishedAt: new Date(),
+                imageData: '',
+                heartbeatAt: new Date(),
+            },
+        }));
+        logger.info({ taskId: task.id, noteId }, 'Note task saved');
+    } catch (error) {
+        const message = getErrorMessage(error);
+        let noteId = existing?.id;
+        if (!noteId) {
+            try {
+                const fallback = await createNote(task.userId, task.userId, {
+                    kind: noteKind,
+                    subjectId: task.targetSubjectId,
+                    images: [{ dataUrl: task.imageData, inline: false, order: 0 }],
+                });
+                noteId = fallback.id;
+            } catch {
+                noteId = undefined;
+            }
+        }
+        logger.error({ taskId: task.id, error: message, noteId }, 'Note task OCR failed');
+        await serializeWrite(() => prisma.importTask.updateMany({
+            where: { id: task.id, status: 'analyzing' },
+            data: {
+                status: 'failed',
+                error: `OCR_FAILED:${message}`.slice(0, 200),
+                entityType: noteId ? 'note' : null,
+                entityId: noteId ?? null,
+                link: noteId ? `/notes/${noteId}?edit=1` : null,
+                finishedAt: new Date(),
+                readAt: null,
+                heartbeatAt: new Date(),
+            },
+        }));
+    }
+}
+
+type CreateResult = { response: NextResponse } | { task: ImportTaskDetail; created: boolean };
 interface PendingImportTaskInput {
     clientRequestId: string;
     kind?: ImportTaskKind;
@@ -865,7 +989,8 @@ export async function retryImportTask(user: User, id: string): Promise<NextRespo
         }
         return createErrorResponse('IMPORT_TASK_NOT_RETRYABLE', 409, ErrorCode.CONFLICT, { status: task.status });
     }
-    const hasResult = parseResult(task.result) !== null;
+    const kind: ImportTaskKind = isImportTaskKind(task.kind) ? task.kind : 'question';
+    const hasResult = parseTaskResult(kind, task.result) !== null;
     if (!hasResult && !task.imageData && !task.inputText) return createErrorResponse('IMPORT_TASK_NOT_RETRYABLE', 409, ErrorCode.CONFLICT);
 
     if (hasResult && task.mode === 'review') {

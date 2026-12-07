@@ -13,6 +13,8 @@ const mocks = vi.hoisted(() => ({
     prisma: undefined as PrismaClient | undefined,
     analyzeImage: vi.fn(),
     recognizeGrade: vi.fn(),
+    recognizeText: vi.fn(),
+    analyzeNote: vi.fn(),
     failNextSave: false,
     crashAfterWrite: false,
     saveGate: null as Promise<void> | null,
@@ -25,7 +27,12 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/lib/prisma', () => ({ get prisma() { return mocks.prisma; } }));
 vi.mock('next-auth', () => ({ getServerSession: vi.fn(async () => mocks.session) }));
 vi.mock('@/lib/auth', () => ({ authOptions: {} }));
-vi.mock('@/lib/ai', () => ({ getAIService: () => ({ analyzeImage: mocks.analyzeImage, recognizeGrade: mocks.recognizeGrade }) }));
+vi.mock('@/lib/ai', () => ({ getAIService: () => ({
+    analyzeImage: mocks.analyzeImage,
+    recognizeGrade: mocks.recognizeGrade,
+    recognizeText: mocks.recognizeText,
+    analyzeNote: mocks.analyzeNote,
+}) }));
 vi.mock('@/lib/ai/tag-service', () => ({ getNotebookCandidateTags: vi.fn(async () => undefined) }));
 vi.mock('@/lib/logger', () => ({ createLogger: () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }) }));
 vi.mock('@/lib/mastery', async (importOriginal) => ({
@@ -589,5 +596,57 @@ describe('识别任务类型', () => {
         const other = await database.vocabBook.create({ data: { id: 'vb-2', userId: 'user-2', name: '别人的生词本' } });
         const { response } = await create({ kind: 'vocab', targetVocabBookId: other.id });
         expect(response.status).toBe(400);
+    });
+});
+
+describe('生词与笔记任务执行', () => {
+    it('生词任务完成后进入 review 并保存候选', async () => {
+        const book = await database.vocabBook.create({ data: { id: 'vb-exec', userId: 'user-1', name: '英语生词' } });
+        await database.dictionaryEntry.create({ data: { word: 'running', lemma: 'run', translation: '跑', isCore: true } });
+        mocks.recognizeText.mockResolvedValue({ text: 'He is running fast.' });
+        const { task } = await create({ kind: 'vocab', targetVocabBookId: book.id });
+        await waitForImportTaskForTest(task.id);
+        const stored = await getTask(task.id);
+        expect(stored.task.status).toBe('review');
+        expect(stored.task.result.candidates).toHaveLength(1);
+        expect(stored.task.result.candidates[0].lemma).toBe('run');
+    });
+
+    it('笔记任务直接建笔记并置 saved', async () => {
+        mocks.analyzeNote.mockResolvedValue({ title: '课堂笔记', text: '正文', summary: '摘要', tags: [] });
+        const { task } = await create({ kind: 'note', noteKind: 'classroom', targetSubjectId: 'math' });
+        await waitForImportTaskForTest(task.id);
+        const stored = await getTask(task.id);
+        expect(stored.task.status).toBe('saved');
+        expect(stored.task.entityType).toBe('note');
+        expect(stored.task.link).toBe(`/notes/${stored.task.entityId}?edit=1`);
+        expect((await database.importTask.findUniqueOrThrow({ where: { id: task.id } })).imageData).toBe('');
+    });
+
+    it('笔记 OCR 失败仍建空笔记并标记失败', async () => {
+        mocks.analyzeNote.mockRejectedValue(new Error('OCR down'));
+        const { task } = await create({ kind: 'note' });
+        await waitForImportTaskForTest(task.id);
+        const stored = await getTask(task.id);
+        expect(stored.task.status).toBe('failed');
+        expect(stored.task.entityId).toBeTruthy();
+        expect((await database.note.count())).toBe(1);
+    });
+
+    it('笔记任务重试复用已有笔记，不重复创建', async () => {
+        mocks.analyzeNote.mockRejectedValueOnce(new Error('OCR down'));
+        const { task } = await create({ kind: 'note' });
+        await waitForImportTaskForTest(task.id);
+        const failed = await getTask(task.id);
+        expect(failed.task.status).toBe('failed');
+        const noteId = failed.task.entityId;
+
+        mocks.analyzeNote.mockResolvedValueOnce({ title: '课堂笔记', text: '正文', summary: '摘要', tags: [] });
+        expect((await RETRY(json({}), params(task.id))).status).toBe(202);
+        await waitForImportTaskForTest(task.id);
+        const retried = await getTask(task.id);
+        expect(retried.task.status).toBe('saved');
+        expect(retried.task.entityId).toBe(noteId);
+        expect(await database.note.count()).toBe(1);
     });
 });

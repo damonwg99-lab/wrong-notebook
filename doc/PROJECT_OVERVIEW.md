@@ -206,7 +206,7 @@ wrongNotebook/
 | `AiDailyUsage` | 按应用时区记录的当天已预占 AI 次数（原子递增） |
 | `AiCompletion` | 每次 AI 补全的 token 用量与状态（含后台掌握评估） |
 | `ExternalAccount` | 扩展外部账号映射（由 fork 扩展定义 provider 与凭据） |
-| `ImportTask` | 图片/文字识别任务（幂等键、状态、草稿与失败原因） |
+| `ImportTask` | 多类型识别任务：错题 / 生词 / 笔记（kind、幂等键、状态、草稿与失败原因） |
 | `ImportBatch` | 多题分题批次（来源、分题方式、状态与草稿） |
 | `TelemetryEvent` | 匿名遥测事件（布尔/枚举负载，待外发标记） |
 | `TelemetryError` | 匿名错误指纹与堆栈，用于错误看板与外发 |

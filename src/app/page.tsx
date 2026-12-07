@@ -109,16 +109,16 @@ function HomeContent() {
     const kindTask = useImportTask(kindFlow.pendingTask?.id ?? null);
 
     const importKindOptions = [
-        { value: "question" as const, icon: Camera, label: "错题" },
-        { value: "vocab" as const, icon: BookOpen, label: "生词" },
-        { value: "note" as const, icon: FileText, label: "笔记" },
+        { value: "question" as const, icon: Camera, label: t.home.importKinds.question },
+        { value: "vocab" as const, icon: BookOpen, label: t.home.importKinds.vocab },
+        { value: "note" as const, icon: FileText, label: t.home.importKinds.note },
     ];
 
     const kindInputModes = [
-        { value: "image" as const, icon: Camera, label: "拍照" },
-        { value: "text" as const, icon: Sparkles, label: "文字" },
-        { value: "file" as const, icon: FileUp, label: "文件" },
-        { value: "direct" as const, icon: PenLine, label: "直接录入" },
+        { value: "image" as const, icon: Camera, label: t.home.kindInputs.image },
+        { value: "text" as const, icon: Sparkles, label: t.home.kindInputs.text },
+        { value: "file" as const, icon: FileUp, label: t.home.kindInputs.file },
+        { value: "direct" as const, icon: PenLine, label: t.home.kindInputs.direct },
     ];
 
     useEffect(() => {
@@ -180,10 +180,10 @@ function HomeContent() {
                             {importKind !== "question" ? (
                                 <div className="space-y-3" data-testid="home-kind-import">
                                     <div className="space-y-2">
-                                        <Label>{importKind === "vocab" ? "目标生词本" : "笔记类型"}</Label>
+                                        <Label>{importKind === "vocab" ? t.home.vocabTarget : t.home.noteKindLabel}</Label>
                                         {importKind === "vocab" ? (
                                             <Select value={vocabBookId} onValueChange={setVocabBookId}>
-                                                <SelectTrigger className="w-full sm:w-64"><SelectValue placeholder="选择生词本" /></SelectTrigger>
+                                                <SelectTrigger className="w-full sm:w-64"><SelectValue placeholder={t.home.chooseVocabBook} /></SelectTrigger>
                                                 <SelectContent>
                                                     {vocabBooks.map((book) => <SelectItem key={book.id} value={book.id}>{book.name}</SelectItem>)}
                                                 </SelectContent>

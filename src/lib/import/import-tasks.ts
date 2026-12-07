@@ -29,7 +29,8 @@ import { getErrorMessage } from "@/lib/error-message";
 import { CLIENT_TIMING_KEYS, IMPORT_TASK_INTERRUPTED_ERROR, isImportTaskKind } from "@/lib/import/import-task-types";
 import { purgeImportTasks } from "@/lib/import/import-cleanup";
 import type {
-    ImportTaskDetail, ImportTaskKind, ImportTaskListResponse, ImportTaskMode, ImportTaskStatus, ImportTaskSummary, ImportTaskTimings,
+    ImportTaskDetail, ImportTaskKind, ImportTaskListResponse, ImportTaskMode, ImportTaskResult,
+    ImportTaskStatus, ImportTaskSummary, ImportTaskTimings, NoteTaskResult, VocabTaskResult,
 } from "@/lib/import/import-task-types";
 import { createLogger } from "@/lib/logger";
 import { parsedQuestionToSavePayload } from "@/lib/question/parsed-question-payload";
@@ -133,6 +134,46 @@ export function parseResult(raw: string | null): ParsedQuestion | null {
     return parsed.success ? parsed.data : null;
 }
 
+const VocabTaskResultSchema = z.object({
+    candidates: z.custom<VocabTaskResult['candidates']>(Array.isArray),
+    textLength: z.number(),
+});
+
+const NoteTaskResultSchema = z.object({
+    noteId: z.string(),
+    title: z.string().default(''),
+    text: z.string().default(''),
+    summary: z.string().default(''),
+    tags: z.array(z.string()).default([]),
+    ocrFailed: z.boolean().optional(),
+});
+
+/** 按任务类型解析结果 JSON；结构不符或非法 JSON 返回 null */
+export function parseTaskResult(kind: ImportTaskKind, raw: string | null): ImportTaskResult | null {
+    const json = parseJson<unknown>(raw, null);
+    if (kind === 'vocab') {
+        const parsed = VocabTaskResultSchema.safeParse(json);
+        return parsed.success ? parsed.data : null;
+    }
+    if (kind === 'note') {
+        const parsed = NoteTaskResultSchema.safeParse(json);
+        return parsed.success ? parsed.data : null;
+    }
+    return parseResult(raw);
+}
+
+/** 任务列表中的一行摘要文字 */
+export function taskExcerpt(kind: ImportTaskKind, result: ImportTaskResult | null): string | null {
+    if (!result) return null;
+    if (kind === 'vocab') return `提取到 ${(result as VocabTaskResult).candidates.length} 个生词`;
+    if (kind === 'note') {
+        const note = result as NoteTaskResult;
+        const text = note.title.trim() || note.text.split('\n').find((line) => line.trim())?.trim() || '';
+        return text ? text.slice(0, 80) : null;
+    }
+    return describeQuestion({ questionText: (result as ParsedQuestion).questionText });
+}
+
 function mergeTimings(raw: string | null, patch: ImportTaskTimings): string {
     const current = parseJson<ImportTaskTimings>(raw, {});
     return JSON.stringify({
@@ -154,11 +195,12 @@ export const summarySelect = {
 type SummaryRow = Prisma.ImportTaskGetPayload<{ select: typeof summarySelect }>;
 
 export function toSummary(task: SummaryRow): ImportTaskSummary {
-    const result = parseResult(task.result);
+    const kind: ImportTaskKind = isImportTaskKind(task.kind) ? task.kind : 'question';
+    const result = parseTaskResult(kind, task.result);
     const status = task.status as ImportTaskStatus;
     return {
         id: task.id,
-        kind: (isImportTaskKind(task.kind) ? task.kind : 'question') as ImportTaskKind,
+        kind,
         status,
         mode: task.mode as ImportTaskMode,
         subjectId: task.subjectId,
@@ -168,7 +210,7 @@ export function toSummary(task: SummaryRow): ImportTaskSummary {
         entityType: task.entityType,
         entityId: task.entityId,
         link: task.link,
-        excerpt: result ? describeQuestion({ questionText: result.questionText }) : null,
+        excerpt: taskExcerpt(kind, result),
         batchId: task.batchId,
         batchItemKey: task.batchItemKey,
         error: task.error,
@@ -188,9 +230,10 @@ export function toSummary(task: SummaryRow): ImportTaskSummary {
 
 /** 任务详情：题目图片只在明确需要（进入校对页）时返回，状态轮询与创建响应不重复传输整张图片 */
 function toDetail(task: SummaryRow & { paperLevel: string | null; source?: string | null; imageData?: string }, options: { image?: boolean } = {}): ImportTaskDetail {
+    const kind: ImportTaskKind = isImportTaskKind(task.kind) ? task.kind : 'question';
     return {
         ...toSummary(task),
-        result: parseResult(task.result),
+        result: parseTaskResult(kind, task.result),
         imageData: options.image ? task.imageData || null : null,
         paperLevel: task.paperLevel,
         source: task.source ?? null,

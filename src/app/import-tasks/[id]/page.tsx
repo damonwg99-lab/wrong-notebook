@@ -14,6 +14,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageLoading } from "@/components/ui/page-loading";
 import { useLanguage } from "@/contexts/LanguageContext";
+import type { ParsedQuestion } from "@/lib/ai";
 import type { ReviewedQuestion } from "@/lib/hooks/use-question-import";
 import { apiClient } from "@/lib/api-client";
 import { frontendLogger } from "@/lib/frontend-logger";
@@ -108,7 +109,9 @@ export default function ImportTaskPage() {
         );
     }
     if (!task || (task.status === "review" && (!notebooks || image?.id !== id))) return <PageLoading />;
-    const subject = task.result?.subject;
+    // 校对页目前只处理错题任务；生词/笔记的渲染在后续任务接入
+    const questionResult = task.kind === "question" ? (task.result as ParsedQuestion | null) : null;
+    const subject = questionResult?.subject;
     const matchedNotebook = subject ? notebooks?.find((notebook) => notebook.name.includes(subject) || subject.includes(notebook.name)) : undefined;
 
     // 批次中的题：校对完成或返回时回到本批题目
@@ -116,11 +119,12 @@ export default function ImportTaskPage() {
     // 后台重绘配图结束后重新读取任务结果，更新编辑器中的配图
     const reloadFigure = async () => {
         const detail = await fetchImportTask(id);
+        const result = detail.kind === "question" ? (detail.result as ParsedQuestion | null) : null;
         return {
-            hasFigure: detail.result?.hasFigure === true,
-            figureSvg: detail.result?.figureSvg ?? null,
-            figureImage: detail.result?.figureImage ?? null,
-            figureSource: detail.result?.figureSource === "image" ? "image" as const : detail.result?.figureSvg ? "svg" as const : undefined,
+            hasFigure: result?.hasFigure === true,
+            figureSvg: result?.figureSvg ?? null,
+            figureImage: result?.figureImage ?? null,
+            figureSource: result?.figureSource === "image" ? "image" as const : result?.figureSvg ? "svg" as const : undefined,
         };
     };
     const save = async (data: ReviewedQuestion) => {
@@ -163,14 +167,14 @@ export default function ImportTaskPage() {
                 ) : undefined}
             />
             <QuestionSaveError message={saver.saveError} onDismiss={saver.dismissSaveError} />
-            {task.status === "review" && task.result ? (
+            {task.status === "review" && questionResult ? (
                 <CorrectionEditor
                     key={task.id}
                     initialData={{
-                        ...task.result,
-                        source: task.result.source ?? task.source,
+                        ...questionResult,
+                        source: questionResult.source ?? task.source,
                         // 默认显示裁剪原图；已有 AI 重绘时按保存的来源显示
-                        figureSource: task.result.figureSource ?? (task.result.figureSvg ? "svg" : task.result.figureImage ? "image" : undefined),
+                        figureSource: questionResult.figureSource ?? (questionResult.figureSvg ? "svg" : questionResult.figureImage ? "image" : undefined),
                     }}
                     imagePreview={image?.data ?? null}
                     onSave={save}

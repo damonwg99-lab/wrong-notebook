@@ -105,8 +105,8 @@ export interface ImportTaskSummary {
 
 /** 单个任务详情：含待校对的识别结果；题目图片只在请求时（校对页）返回，其余为 null */
 export interface ImportTaskDetail extends ImportTaskSummary {
-    /** Task 2 起改为 ImportTaskResult，按 kind 解析 */
-    result: ParsedQuestion | null;
+    /** question 为 ParsedQuestion，vocab 为候选词，note 为笔记摘要 */
+    result: ImportTaskResult | null;
     imageData: string | null;
     paperLevel: string | null;
     source: string | null;

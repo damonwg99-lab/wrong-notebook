@@ -28,6 +28,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { apiClient } from "@/lib/api-client";
 import { frontendLogger } from "@/lib/frontend-logger";
 import { useKindImport } from "@/lib/hooks/use-kind-import";
+import { KindImportPanel } from "@/components/home/kind-import-panel";
 import { useImportTask } from "@/lib/hooks/use-import-tasks";
 import { NOTE_KINDS, NOTE_KIND_META } from "@/lib/notes/note-kind";
 import type { NoteKind } from "@/lib/notes/note-kind";
@@ -69,6 +70,7 @@ function HomeContent() {
     const [vocabBooks, setVocabBooks] = useState<Array<{ id: string; name: string }>>([]);
     const [vocabBookId, setVocabBookId] = useState("");
     const [noteKind, setNoteKind] = useState<NoteKind>("classroom");
+    const [kindInputMode, setKindInputMode] = useState<"image" | "text" | "file" | "direct">("image");
     useEffect(() => {
         if (initialInput && HOME_INPUT_MODES.includes(initialInput as HomeInputMode)) {
             setInputMode(initialInput as HomeInputMode);
@@ -110,6 +112,13 @@ function HomeContent() {
         { value: "question" as const, icon: Camera, label: "错题" },
         { value: "vocab" as const, icon: BookOpen, label: "生词" },
         { value: "note" as const, icon: FileText, label: "笔记" },
+    ];
+
+    const kindInputModes = [
+        { value: "image" as const, icon: Camera, label: "拍照" },
+        { value: "text" as const, icon: Sparkles, label: "文字" },
+        { value: "file" as const, icon: FileUp, label: "文件" },
+        { value: "direct" as const, icon: PenLine, label: "直接录入" },
     ];
 
     useEffect(() => {
@@ -195,7 +204,17 @@ function HomeContent() {
                                             onDismiss={kindFlow.dismissTask}
                                         />
                                     )}
-                                    <UploadZone onImageSelect={kindFlow.selectImage} isAnalyzing={kindFlow.analysisStep !== "idle"} />
+                                    <SegmentedControl options={kindInputModes} value={kindInputMode} onChange={setKindInputMode} />
+                                    {kindInputMode === "image" ? (
+                                        <UploadZone onImageSelect={kindFlow.selectImage} isAnalyzing={kindFlow.analysisStep !== "idle"} />
+                                    ) : (
+                                        <KindImportPanel
+                                            kind={importKind}
+                                            inputMode={kindInputMode}
+                                            vocabBookId={vocabBookId}
+                                            noteKind={noteKind}
+                                        />
+                                    )}
                                 </div>
                             ) : (
                                 <>

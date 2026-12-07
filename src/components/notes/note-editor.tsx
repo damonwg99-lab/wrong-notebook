@@ -18,6 +18,8 @@ import type { NoteDetail, NoteImageDto } from "@/types/note";
 interface NoteEditorProps {
     note?: NoteDetail | null;
     initialKind?: NoteKind;
+    /** 新建笔记时预填的正文（用于从文件导入） */
+    initialContent?: string;
     onSaved: (note: NoteDetail) => void;
     onCancel?: () => void;
 }
@@ -46,11 +48,11 @@ function readFileAsDataUrl(file: File): Promise<string> {
     });
 }
 
-export function NoteEditor({ note, initialKind = "classroom", onSaved, onCancel }: NoteEditorProps) {
+export function NoteEditor({ note, initialKind = "classroom", initialContent, onSaved, onCancel }: NoteEditorProps) {
     const { t } = useLanguage();
     const [kind, setKind] = useState<NoteKind>((note?.kind as NoteKind) || initialKind);
     const [title, setTitle] = useState(note?.title ?? "");
-    const [content, setContent] = useState(note?.content ?? NOTE_KIND_META[initialKind].template);
+    const [content, setContent] = useState(note?.content ?? initialContent ?? NOTE_KIND_META[initialKind].template);
     const [ocrText, setOcrText] = useState(note?.ocrText ?? "");
     const [subjectId, setSubjectId] = useState(note?.subjectId ?? "");
     const [subjectKey, setSubjectKey] = useState(note?.subjectKey ?? "");

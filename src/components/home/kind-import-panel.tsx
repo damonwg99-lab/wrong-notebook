@@ -36,19 +36,27 @@ export function KindImportPanel({ kind, inputMode, vocabBookId, noteKind }: Kind
     const [lookupOpen, setLookupOpen] = useState(false);
     const [noteContent, setNoteContent] = useState("");
 
+    const fileErrorMessage = (error: unknown): string => {
+        if (error instanceof FileTextError) {
+            if (error.code === "UNSUPPORTED_FILE_TEXT") return "暂不支持该文件格式，请使用 txt / md / pdf / docx";
+            if (error.code === "EMPTY_FILE_TEXT") return "文件没有可提取的文字，请改用拍照";
+        }
+        return "文件解析失败，请重试或改用拍照";
+    };
+
     const readFile = async (file: File) => {
         setBusy(true);
         try {
             const parsed = await extractFileText(file);
             if (!parsed) {
-                toast.info(t.vocab.notFound);
+                toast.info("文件没有可提取的文字，请改用拍照");
                 return;
             }
             setText(parsed);
             if (kind === "vocab") setExtractOpen(true);
             else setNoteContent(parsed);
         } catch (error) {
-            toast.error(error instanceof FileTextError ? error.code : String(error));
+            toast.error(fileErrorMessage(error));
         } finally {
             setBusy(false);
         }

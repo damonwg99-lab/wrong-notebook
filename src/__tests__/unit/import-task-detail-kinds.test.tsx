@@ -58,7 +58,7 @@ async function renderView(task: ImportTaskDetail) {
     await act(async () => {
         root.render(
             <LanguageProvider>
-                <ImportTaskKindView task={task} onConfirmVocab={vi.fn()} onRetry={vi.fn()} />
+                <ImportTaskKindView task={task} onConfirmVocab={vi.fn()} onRetry={vi.fn()} onDiscard={vi.fn()} />
             </LanguageProvider>,
         );
     });

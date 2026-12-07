@@ -173,9 +173,12 @@ export default function ImportTaskPage() {
                     task={task}
                     onConfirmVocab={async (lemmas) => {
                         await confirmVocabTask(task.id, lemmas);
-                        router.push(task.link ?? backHref, { scroll: false });
+                        router.push(task.targetVocabBookId ? `/vocab/${task.targetVocabBookId}` : backHref, { scroll: false });
                     }}
                     onRetry={() => void actions.retry(task)}
+                    onDiscard={async () => {
+                        if (await actions.discard(task)) router.push(backHref, { scroll: false });
+                    }}
                 />
             ) : task.status === "review" && questionResult ? (
                 <CorrectionEditor

@@ -30,23 +30,6 @@ test('新建课堂笔记、渲染化学公式并在列表中搜索到', async ({
 });
 
 // 首页统一录入改造后旧入口移除；待新流程 e2e 稳定后重写
-test.skip('拍笔记自动创建笔记并进入编辑页', async ({ page }) => {
-    test.setTimeout(120000);
-    await login(page);
-    await page.goto('/notes');
-    await page.locator('input[type="file"]').first().setInputFiles('src/__tests__/fixtures/images/multi-question-page.jpg');
-    await expect(page.getByRole('heading', { name: /裁剪|Crop/ })).toBeVisible({ timeout: 30000 });
-    await page.getByRole('button', { name: /确认|Confirm/ }).click();
-
-    await expect(page.getByText(/识别笔记|Scan note/).first()).toBeVisible({ timeout: 15000 });
-    await expect.poll(async () => {
-        const response = await page.request.get('/api/jobs?kind=note.ocr');
-        const data = await response.json() as { items: Array<{ status: string }> };
-        return data.items[0]?.status;
-    }, { timeout: 60000 }).toBe('succeeded');
-
-    await page.getByRole('link', { name: /^查看$|^Open$/ }).click();
-    await page.waitForURL(/\/notes\/[a-z0-9]+\?edit=1$/, { timeout: 30000 });
-    await expect(page.getByText(/已从照片识别，检查后保存|Recognized from a photo/)).toBeVisible();
-    await expect(page.getByPlaceholder(/给这条笔记起个标题|Give this note a title/)).toHaveValue(/E2E 拍照笔记/);
+test.skip('拍笔记自动创建笔记并进入编辑页', async () => {
+    // TODO: 重写为从 /?kind=note 发起拍照，轮询 /api/import-tasks 并打开笔记编辑页
 });

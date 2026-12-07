@@ -6,11 +6,12 @@ import { useLanguage } from "@/contexts/LanguageContext";
 
 export function QuickCapture() {
     const { t } = useLanguage();
+    // 全部回到首页的统一录入，并显式指定类型，避免沿用上次选择的生词/笔记
     const items = [
-        { href: "/?input=image", icon: Camera, label: t.home.captureMistake },
-        { href: "/notes/new?kind=classroom", icon: FileText, label: t.home.captureNote },
-        { href: "/vocab?capture=1", icon: Bookmark, label: t.home.captureReading },
-        { href: "/?input=direct", icon: PenLine, label: t.home.manualInput },
+        { href: "/?kind=question&input=image", icon: Camera, label: t.home.captureMistake },
+        { href: "/?kind=note&input=image", icon: FileText, label: t.home.captureNote },
+        { href: "/?kind=vocab&input=image", icon: Bookmark, label: t.home.captureReading },
+        { href: "/?kind=question&input=direct", icon: PenLine, label: t.home.manualInput },
     ];
     return (
         <div className="grid grid-cols-2 gap-2">

@@ -599,6 +599,11 @@ describe('识别任务类型', () => {
         const { response } = await create({ kind: 'vocab', targetVocabBookId: other.id });
         expect(response.status).toBe(400);
     });
+
+    it('生词任务缺少目标生词本时拒绝创建', async () => {
+        const { response } = await create({ kind: 'vocab' });
+        expect(response.status).toBe(400);
+    });
 });
 
 describe('生词与笔记任务执行', () => {

@@ -59,6 +59,7 @@ function HomeContent() {
     const searchParams = useSearchParams();
     const initialNotebookId = searchParams.get("notebook");
     const initialInput = searchParams.get("input");
+    const initialKind = searchParams.get("kind");
     const [notebooks, setNotebooks] = useState<Notebook[]>([]);
     const [dueCount, setDueCount] = useState<number | null>(null);
     const [vocabDueCount, setVocabDueCount] = useState<number | null>(null);
@@ -76,6 +77,11 @@ function HomeContent() {
             setInputMode(initialInput as HomeInputMode);
         }
     }, [initialInput, setInputMode]);
+    useEffect(() => {
+        if (initialKind && (HOME_IMPORT_KINDS as readonly string[]).includes(initialKind)) {
+            setImportKind(initialKind as HomeImportKind);
+        }
+    }, [initialKind, setImportKind]);
     // 拍照录入的错题来源，随任务保存
     const [photoSource, setPhotoSource] = useState("");
     // 拍照与文字录入的目标错题本；空值表示按学科自动归档，URL 带 notebook 时预选
@@ -206,7 +212,13 @@ function HomeContent() {
                                     )}
                                     <SegmentedControl options={kindInputModes} value={kindInputMode} onChange={setKindInputMode} />
                                     {kindInputMode === "image" ? (
-                                        <UploadZone onImageSelect={kindFlow.selectImage} isAnalyzing={kindFlow.analysisStep !== "idle"} />
+                                        importKind === "vocab" && !vocabBookId ? (
+                                            <p className="py-6 text-center text-sm text-muted-foreground" data-testid="vocab-book-required">
+                                                {t.vocab.emptyBooks}
+                                            </p>
+                                        ) : (
+                                            <UploadZone onImageSelect={kindFlow.selectImage} isAnalyzing={kindFlow.analysisStep !== "idle"} />
+                                        )
                                     ) : (
                                         <KindImportPanel
                                             kind={importKind}

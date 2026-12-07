@@ -609,8 +609,16 @@ async function executeNoteTask(task: ImportTask & { user: User }): Promise<void>
     if (task.status !== 'analyzing') return;
     const mimeType = /^data:([^;]+);/.exec(task.imageData)?.[1] ?? 'image/jpeg';
     const noteKind = (task.noteKind ?? 'classroom') as NoteKind;
-    const existing = task.entityId
-        ? await prisma.note.findFirst({ where: { id: task.entityId, userId: task.userId }, select: { id: true, title: true, content: true } })
+    const storedNoteId = task.entityId ?? (() => {
+        try {
+            const parsed = JSON.parse(task.result ?? '{}') as { noteId?: unknown };
+            return typeof parsed.noteId === 'string' ? parsed.noteId : null;
+        } catch {
+            return null;
+        }
+    })();
+    const existing = storedNoteId
+        ? await prisma.note.findFirst({ where: { id: storedNoteId, userId: task.userId }, select: { id: true, title: true, content: true } })
         : null;
     try {
         const ai = await getAIService({ userId: task.userId, kind: 'note' });
@@ -639,6 +647,11 @@ async function executeNoteTask(task: ImportTask & { user: User }): Promise<void>
                 images: [{ dataUrl: task.imageData, inline: false, order: 0 }],
             });
             noteId = created.id;
+            // 先落关联：即使后续更新中断，重试也能复用这条笔记，不会重复创建
+            await serializeWrite(() => prisma.importTask.updateMany({
+                where: { id: task.id },
+                data: { entityType: 'note', entityId: noteId, link: `/notes/${noteId}?edit=1` },
+            }));
         }
         await serializeWrite(() => prisma.importTask.updateMany({
             where: { id: task.id, status: 'analyzing' },
@@ -679,6 +692,7 @@ async function executeNoteTask(task: ImportTask & { user: User }): Promise<void>
                 entityType: noteId ? 'note' : null,
                 entityId: noteId ?? null,
                 link: noteId ? `/notes/${noteId}?edit=1` : null,
+                ...(noteId ? { result: JSON.stringify({ noteId }) } : {}),
                 finishedAt: new Date(),
                 readAt: null,
                 heartbeatAt: new Date(),
@@ -719,10 +733,9 @@ async function createPendingImportTask(
 
     const kind: ImportTaskKind = isImportTaskKind(input.kind) ? input.kind : 'question';
     if (kind === 'vocab') {
-        if (input.targetVocabBookId) {
-            const book = await prisma.vocabBook.findFirst({ where: { id: input.targetVocabBookId, userId: user.id }, select: { id: true } });
-            if (!book) return { response: validationError('IMPORT_TASK_INVALID_VOCAB_BOOK') };
-        }
+        if (!input.targetVocabBookId) return { response: validationError('IMPORT_TASK_INVALID_VOCAB_BOOK') };
+        const book = await prisma.vocabBook.findFirst({ where: { id: input.targetVocabBookId, userId: user.id }, select: { id: true } });
+        if (!book) return { response: validationError('IMPORT_TASK_INVALID_VOCAB_BOOK') };
     } else if (kind === 'question') {
         if (!await ownsNotebook(user.id, input.subjectId) || !await ownsNotebook(user.id, input.targetSubjectId)) {
             return { response: validationError('IMPORT_TASK_INVALID_NOTEBOOK') };
@@ -961,16 +974,20 @@ export async function confirmVocabTask(user: User, id: string, raw: unknown): Pr
     const words = result.candidates.filter((candidate) => wanted.has(candidate.lemma));
     if (words.length === 0) return validationError('IMPORT_TASK_NO_MATCHING_CANDIDATE');
 
-    // 抢占 review → saving，重复提交只有一次能写入
+    // 抢占 review → saving，重复提交只有一次能写入；登记执行令牌，避免被自身的 reconcile 判为中断
+    const release = register(id);
     const claimed = await serializeWrite(() => prisma.importTask.updateMany({
         where: { id, status: 'review' },
-        data: { status: 'saving' },
+        data: { status: 'saving', runnerId: bootId(), heartbeatAt: new Date() },
     }));
-    if (claimed.count === 0) return busyOrDone(task);
+    if (claimed.count === 0) {
+        release();
+        return busyOrDone(task);
+    }
 
     try {
         const added = await bulkAddWords(user.id, { bookId: task.targetVocabBookId, words });
-        await serializeWrite(() => prisma.importTask.updateMany({
+        const saved = await serializeWrite(() => prisma.importTask.updateMany({
             where: { id, status: 'saving' },
             data: {
                 status: 'saved',
@@ -983,6 +1000,9 @@ export async function confirmVocabTask(user: User, id: string, raw: unknown): Pr
                 readAt: null,
             },
         }));
+        if (saved.count === 0) {
+            return createErrorResponse('IMPORT_TASK_BUSY', 409, ErrorCode.CONFLICT);
+        }
         return NextResponse.json({ added: added.added, skipped: added.skipped });
     } catch (error) {
         await serializeWrite(() => prisma.importTask.updateMany({
@@ -990,6 +1010,8 @@ export async function confirmVocabTask(user: User, id: string, raw: unknown): Pr
             data: { status: 'review', error: 'VOCAB_ADD_FAILED' },
         }));
         throw error;
+    } finally {
+        release();
     }
 }
 
@@ -1057,7 +1079,8 @@ export async function retryImportTask(user: User, id: string): Promise<NextRespo
         const claimed = await serializeWrite(() => prisma.importTask.updateMany({
             where: { id, status: 'failed' },
             data: {
-                status: hasResult ? 'saving' : 'analyzing',
+                // 生词/笔记失败后一律重新识别（复用已有笔记由 executeNoteTask 处理），只有错题才可能直接重试保存
+                status: kind === 'question' && hasResult ? 'saving' : 'analyzing',
                 error: null,
                 attempts: { increment: 1 },
                 runnerId: bootId(),

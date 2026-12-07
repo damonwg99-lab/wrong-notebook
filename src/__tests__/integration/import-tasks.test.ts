@@ -75,6 +75,7 @@ vi.mock('@/lib/question/question-save', async (importOriginal) => {
 import { GET as LIST, POST as CREATE } from '@/app/api/import-tasks/route';
 import { DELETE as DISCARD, GET as GET_TASK } from '@/app/api/import-tasks/[id]/route';
 import { POST as CONFIRM } from '@/app/api/import-tasks/[id]/confirm/route';
+import { POST as CONFIRM_VOCAB } from '@/app/api/import-tasks/[id]/vocab/route';
 import { POST as RETRY } from '@/app/api/import-tasks/[id]/retry/route';
 import { POST as READ } from '@/app/api/import-tasks/[id]/read/route';
 import { simulateRestartForTest, waitForImportTaskForTest } from '@/lib/import/import-tasks';
@@ -139,6 +140,7 @@ beforeEach(async () => {
     mocks.analyzeImage.mockResolvedValue(parsed());
     mocks.recognizeGrade.mockResolvedValue(null);
     await database.user.deleteMany();
+    await database.dictionaryEntry.deleteMany();
     await database.user.createMany({ data: [
         { id: 'user-1', email: 'import-task@example.com', password: 'test-only', confirmBeforeImport: true },
         { id: 'user-2', email: 'other@example.com', password: 'test-only' },
@@ -648,5 +650,35 @@ describe('生词与笔记任务执行', () => {
         expect(retried.task.status).toBe('saved');
         expect(retried.task.entityId).toBe(noteId);
         expect(await database.note.count()).toBe(1);
+    });
+});
+
+describe('生词候选提交', () => {
+    it('提交候选后写入生词本并置 saved', async () => {
+        const book = await database.vocabBook.create({ data: { id: 'vb-confirm', userId: 'user-1', name: '英语生词' } });
+        await database.dictionaryEntry.create({ data: { word: 'running', lemma: 'run', translation: '跑', isCore: true } });
+        mocks.recognizeText.mockResolvedValue({ text: 'He is running fast.' });
+        const { task } = await create({ kind: 'vocab', targetVocabBookId: book.id });
+        await waitForImportTaskForTest(task.id);
+
+        const response = await CONFIRM_VOCAB(json({ lemmas: ['run'] }), params(task.id));
+        expect(response.status).toBe(200);
+        expect(await database.vocabWord.count({ where: { bookId: book.id } })).toBe(1);
+        const stored = await database.importTask.findUniqueOrThrow({ where: { id: task.id } });
+        expect(stored).toMatchObject({ status: 'saved', entityType: 'vocabBook', entityId: book.id, link: `/vocab/${book.id}` });
+        expect(stored.imageData).toBe('');
+    });
+
+    it('重复提交不会重复加词', async () => {
+        const book = await database.vocabBook.create({ data: { id: 'vb-repeat', userId: 'user-1', name: '英语生词' } });
+        await database.dictionaryEntry.create({ data: { word: 'running', lemma: 'run', translation: '跑', isCore: true } });
+        mocks.recognizeText.mockResolvedValue({ text: 'He is running fast.' });
+        const { task } = await create({ kind: 'vocab', targetVocabBookId: book.id });
+        await waitForImportTaskForTest(task.id);
+
+        expect((await CONFIRM_VOCAB(json({ lemmas: ['run'] }), params(task.id))).status).toBe(200);
+        const again = await CONFIRM_VOCAB(json({ lemmas: ['run'] }), params(task.id));
+        expect([200, 409]).toContain(again.status);
+        expect(await database.vocabWord.count({ where: { bookId: book.id } })).toBe(1);
     });
 });

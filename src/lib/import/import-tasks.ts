@@ -24,7 +24,7 @@ import type { ParsedQuestion } from "@/lib/ai";
 import { getAIService } from "@/lib/ai";
 import { createNote, updateNote } from "@/lib/notes/service";
 import type { NoteKind } from "@/lib/notes/note-kind";
-import { extractCandidates } from "@/lib/vocab/extract";
+import { extractCandidates, bulkAddWords } from "@/lib/vocab/extract";
 import { consumeAiQuota, quotaRejectionCode } from "@/lib/ai-quota";
 import type { AiUsageKind } from "@/lib/ai-quota";
 import { createErrorResponse, ErrorCode, notFound, validationError } from "@/lib/api-errors";
@@ -937,6 +937,60 @@ function busyOrDone(task: TaskWithItem): NextResponse {
         return NextResponse.json({ id: task.errorItemId, duplicate: task.duplicate, alreadySaved: true, importTask: toSummary(task) });
     }
     return createErrorResponse(task.status === 'saving' ? 'IMPORT_TASK_BUSY' : 'IMPORT_TASK_NOT_REVIEWABLE', 409, ErrorCode.CONFLICT, { status: task.status });
+}
+
+const vocabConfirmSchema = z.object({
+    lemmas: z.array(z.string().trim().min(1)).min(1).max(100),
+});
+
+/** 生词任务：提交勾选的候选词，写入目标生词本并把任务置为已保存 */
+export async function confirmVocabTask(user: User, id: string, raw: unknown): Promise<NextResponse> {
+    const task = await findOwnTask(user, id);
+    if (!task) return notFound('IMPORT_TASK_NOT_FOUND');
+    if (task.kind !== 'vocab') return createErrorResponse('IMPORT_TASK_NOT_VOCAB', 409, ErrorCode.CONFLICT);
+    if (task.status !== 'review') return busyOrDone(task);
+
+    const parsed = vocabConfirmSchema.safeParse(raw);
+    if (!parsed.success) return validationError('IMPORT_TASK_INVALID_INPUT', parsed.error.issues);
+
+    const result = parseTaskResult('vocab', task.result) as VocabTaskResult | null;
+    if (!result) return createErrorResponse('IMPORT_TASK_NO_RESULT', 409, ErrorCode.CONFLICT);
+    if (!task.targetVocabBookId) return validationError('IMPORT_TASK_INVALID_VOCAB_BOOK');
+
+    const wanted = new Set(parsed.data.lemmas);
+    const words = result.candidates.filter((candidate) => wanted.has(candidate.lemma));
+    if (words.length === 0) return validationError('IMPORT_TASK_NO_MATCHING_CANDIDATE');
+
+    // 抢占 review → saving，重复提交只有一次能写入
+    const claimed = await serializeWrite(() => prisma.importTask.updateMany({
+        where: { id, status: 'review' },
+        data: { status: 'saving' },
+    }));
+    if (claimed.count === 0) return busyOrDone(task);
+
+    try {
+        const added = await bulkAddWords(user.id, { bookId: task.targetVocabBookId, words });
+        await serializeWrite(() => prisma.importTask.updateMany({
+            where: { id, status: 'saving' },
+            data: {
+                status: 'saved',
+                entityType: 'vocabBook',
+                entityId: task.targetVocabBookId,
+                link: `/vocab/${task.targetVocabBookId}`,
+                error: null,
+                imageData: '',
+                finishedAt: new Date(),
+                readAt: null,
+            },
+        }));
+        return NextResponse.json({ added: added.added, skipped: added.skipped });
+    } catch (error) {
+        await serializeWrite(() => prisma.importTask.updateMany({
+            where: { id, status: 'saving' },
+            data: { status: 'review', error: 'VOCAB_ADD_FAILED' },
+        }));
+        throw error;
+    }
 }
 
 /** 校对后确认入库；同一任务只会入库一次 */

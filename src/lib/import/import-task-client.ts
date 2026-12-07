@@ -109,6 +109,16 @@ export async function retryImportTask(id: string): Promise<ImportTaskDetail> {
     return task;
 }
 
+/** 生词任务：提交勾选的候选词，写入目标生词本 */
+export async function confirmVocabTask(id: string, lemmas: string[]): Promise<{ added: number; skipped: number }> {
+    const result = await apiClient.post<{ added: number; skipped: number }>(
+        `/api/import-tasks/${encodeURIComponent(id)}/vocab`,
+        { lemmas },
+    );
+    notifyImportTasksChanged();
+    return result;
+}
+
 export async function markImportTaskRead(id: string): Promise<void> {
     await apiClient.post(`/api/import-tasks/${encodeURIComponent(id)}/read`, {});
     notifyImportTasksChanged();

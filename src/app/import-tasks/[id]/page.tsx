@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { ScanText } from "lucide-react";
 import { CorrectionEditor } from "@/components/correction-editor";
 import { ImportTaskCard } from "@/components/import-tasks/import-task-card";
+import { ImportTaskKindView } from "@/components/import-tasks/import-task-kind-view";
 import { ReviewFigureTools } from "@/components/import-tasks/review-figure-tools";
 import { QuestionSaveError } from "@/components/question-save-error";
 import { ReviewQueueNav } from "@/components/review-queue-nav";
@@ -18,7 +19,7 @@ import type { ParsedQuestion } from "@/lib/ai";
 import type { ReviewedQuestion } from "@/lib/hooks/use-question-import";
 import { apiClient } from "@/lib/api-client";
 import { frontendLogger } from "@/lib/frontend-logger";
-import { confirmImportTask, fetchImportTask } from "@/lib/import/import-task-client";
+import { confirmImportTask, confirmVocabTask, fetchImportTask } from "@/lib/import/import-task-client";
 import {
     getReviewQueuePosition,
     readReviewQueue,
@@ -108,7 +109,7 @@ export default function ImportTaskPage() {
             </main>
         );
     }
-    if (!task || (task.status === "review" && (!notebooks || image?.id !== id))) return <PageLoading />;
+    if (!task || (task.kind === "question" && task.status === "review" && (!notebooks || image?.id !== id))) return <PageLoading />;
     // 校对页目前只处理错题任务；生词/笔记的渲染在后续任务接入
     const questionResult = task.kind === "question" ? (task.result as ParsedQuestion | null) : null;
     const subject = questionResult?.subject;
@@ -167,7 +168,16 @@ export default function ImportTaskPage() {
                 ) : undefined}
             />
             <QuestionSaveError message={saver.saveError} onDismiss={saver.dismissSaveError} />
-            {task.status === "review" && questionResult ? (
+            {task.kind !== "question" ? (
+                <ImportTaskKindView
+                    task={task}
+                    onConfirmVocab={async (lemmas) => {
+                        await confirmVocabTask(task.id, lemmas);
+                        router.push(task.link ?? backHref, { scroll: false });
+                    }}
+                    onRetry={() => void actions.retry(task)}
+                />
+            ) : task.status === "review" && questionResult ? (
                 <CorrectionEditor
                     key={task.id}
                     initialData={{

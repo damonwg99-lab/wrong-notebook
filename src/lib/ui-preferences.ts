@@ -7,6 +7,11 @@ export type HomeInputMode = typeof HOME_INPUT_MODES[number];
 export const NOTEBOOK_INPUT_MODES = ["image", "text"] as const;
 export type NotebookInputMode = typeof NOTEBOOK_INPUT_MODES[number];
 
+/** 首页录入类型：错题 / 生词 / 笔记；每种类型分别记住上次的输入方式 */
+export const IMPORT_KIND_STORAGE_KEY = "home-import-kind";
+export const HOME_IMPORT_KINDS = ["question", "vocab", "note"] as const;
+export type HomeImportKind = typeof HOME_IMPORT_KINDS[number];
+
 /** 拍照裁剪模式：单题裁剪 / 自动分题 / 手工框选；当前裁剪框不提供保存的模式时用单题裁剪 */
 export const CROP_MODE_STORAGE_KEY = "image-cropper-mode";
 export const CROP_MODES = ["single", "auto", "multi"] as const;

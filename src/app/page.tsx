@@ -2,7 +2,7 @@
 
 import { useState, Suspense, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
-import { Camera, FileUp, PenLine, Sparkles } from "lucide-react";
+import { BookOpen, Camera, FileText, FileUp, PenLine, Sparkles } from "lucide-react";
 import { BatchImportPanel } from "@/components/batch-import-panel";
 import { CorrectionEditor } from "@/components/correction-editor";
 import { DirectTextEditor } from "@/components/direct-text-editor";
@@ -23,14 +23,19 @@ import { Label } from "@/components/ui/label";
 import { PageLoading } from "@/components/ui/page-loading";
 import { ProgressFeedback } from "@/components/ui/progress-feedback";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { apiClient } from "@/lib/api-client";
 import { frontendLogger } from "@/lib/frontend-logger";
+import { useKindImport } from "@/lib/hooks/use-kind-import";
+import { useImportTask } from "@/lib/hooks/use-import-tasks";
+import { NOTE_KINDS, NOTE_KIND_META } from "@/lib/notes/note-kind";
+import type { NoteKind } from "@/lib/notes/note-kind";
 import { usePageTitle } from "@/lib/page-title";
 import { MAX_QUESTION_PARTS, useQuestionImport } from "@/lib/hooks/use-question-import";
 import { useStoredChoice } from "@/lib/hooks/use-stored-choice";
-import { HOME_INPUT_MODES, INPUT_MODE_STORAGE_KEY } from "@/lib/ui-preferences";
-import type { HomeInputMode } from "@/lib/ui-preferences";
+import { HOME_IMPORT_KINDS, HOME_INPUT_MODES, IMPORT_KIND_STORAGE_KEY, INPUT_MODE_STORAGE_KEY } from "@/lib/ui-preferences";
+import type { HomeImportKind, HomeInputMode } from "@/lib/ui-preferences";
 import type { Notebook, PaginatedResponse } from "@/types/api";
 
 /** 直接录入（不经 AI）提交的内容 */
@@ -48,7 +53,7 @@ interface DirectEntry {
 }
 
 function HomeContent() {
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     usePageTitle(t.pageTitle.home);
     const searchParams = useSearchParams();
     const initialNotebookId = searchParams.get("notebook");
@@ -59,6 +64,11 @@ function HomeContent() {
     // Input mode: "image" for photo upload, "text" for AI solve, "direct" for manual entry, "file" for question bank files
     // 记住上次的录入方式
     const [inputMode, setInputMode] = useStoredChoice<HomeInputMode>(INPUT_MODE_STORAGE_KEY, HOME_INPUT_MODES, "image");
+    // 首页录入类型：错题 / 生词 / 笔记
+    const [importKind, setImportKind] = useStoredChoice<HomeImportKind>(IMPORT_KIND_STORAGE_KEY, HOME_IMPORT_KINDS, "question");
+    const [vocabBooks, setVocabBooks] = useState<Array<{ id: string; name: string }>>([]);
+    const [vocabBookId, setVocabBookId] = useState("");
+    const [noteKind, setNoteKind] = useState<NoteKind>("classroom");
     useEffect(() => {
         if (initialInput && HOME_INPUT_MODES.includes(initialInput as HomeInputMode)) {
             setInputMode(initialInput as HomeInputMode);
@@ -77,6 +87,30 @@ function HomeContent() {
         textNotebook: targetNotebook && { id: targetNotebook.id, name: targetNotebook.name },
         source: photoSource.trim() || null,
     });
+
+    useEffect(() => {
+        if (importKind !== "vocab") return;
+        apiClient.get<{ items: Array<{ id: string; name: string }> }>("/api/vocab/books")
+            .then((data) => {
+                setVocabBooks(data.items);
+                setVocabBookId((prev) => prev || data.items[0]?.id || "");
+            })
+            .catch((err) => frontendLogger.error("[Home]", "Failed to fetch vocab books", { error: err }));
+    }, [importKind]);
+
+    const kindFlow = useKindImport({
+        kind: importKind === "question" ? "vocab" : importKind,
+        language,
+        targetVocabBookId: importKind === "vocab" ? vocabBookId : null,
+        noteKind: importKind === "note" ? noteKind : null,
+    });
+    const kindTask = useImportTask(kindFlow.pendingTask?.id ?? null);
+
+    const importKindOptions = [
+        { value: "question" as const, icon: Camera, label: "错题" },
+        { value: "vocab" as const, icon: BookOpen, label: "生词" },
+        { value: "note" as const, icon: FileText, label: "笔记" },
+    ];
 
     useEffect(() => {
         // Fetch notebooks for auto-selection
@@ -132,6 +166,39 @@ function HomeContent() {
                         <RecentNotes />
 
                         <div className="space-y-4">
+                            <SegmentedControl options={importKindOptions} value={importKind} onChange={setImportKind} />
+
+                            {importKind !== "question" ? (
+                                <div className="space-y-3" data-testid="home-kind-import">
+                                    <div className="space-y-2">
+                                        <Label>{importKind === "vocab" ? "目标生词本" : "笔记类型"}</Label>
+                                        {importKind === "vocab" ? (
+                                            <Select value={vocabBookId} onValueChange={setVocabBookId}>
+                                                <SelectTrigger className="w-full sm:w-64"><SelectValue placeholder="选择生词本" /></SelectTrigger>
+                                                <SelectContent>
+                                                    {vocabBooks.map((book) => <SelectItem key={book.id} value={book.id}>{book.name}</SelectItem>)}
+                                                </SelectContent>
+                                            </Select>
+                                        ) : (
+                                            <Select value={noteKind} onValueChange={(value) => setNoteKind(value as NoteKind)}>
+                                                <SelectTrigger className="w-full sm:w-64"><SelectValue /></SelectTrigger>
+                                                <SelectContent>
+                                                    {NOTE_KINDS.map((kind) => <SelectItem key={kind} value={kind}>{NOTE_KIND_META[kind].titlePrefix}</SelectItem>)}
+                                                </SelectContent>
+                                            </Select>
+                                        )}
+                                    </div>
+                                    {(kindTask.task ?? kindFlow.pendingTask) && (
+                                        <PendingImportTask
+                                            task={(kindTask.task ?? kindFlow.pendingTask)!}
+                                            onRefresh={kindTask.refresh}
+                                            onDismiss={kindFlow.dismissTask}
+                                        />
+                                    )}
+                                    <UploadZone onImageSelect={kindFlow.selectImage} isAnalyzing={kindFlow.analysisStep !== "idle"} />
+                                </div>
+                            ) : (
+                                <>
                             <SegmentedControl options={inputModes} value={inputMode} onChange={setInputMode} />
 
                             {flow.pendingTask && (
@@ -192,6 +259,8 @@ function HomeContent() {
                                     isSaving={flow.analysisStep === 'saving'}
                                 />
                             )}
+                                </>
+                            )}
                         </div>
                     </>
                 )}
@@ -206,6 +275,17 @@ function HomeContent() {
                         onAutoSplit={flow.parts.length === 0 ? flow.autoSplitImage : undefined}
                         onAddPart={flow.parts.length < MAX_QUESTION_PARTS - 1 ? flow.addPart : undefined}
                         partCount={flow.parts.length}
+                    />
+                )}
+
+                {kindFlow.croppingImage && (
+                    <ImageCropper
+                        imageSrc={kindFlow.croppingImage}
+                        open={kindFlow.isCropperOpen}
+                        onClose={kindFlow.closeCropper}
+                        onRegionsSelected={(regions) => void kindFlow.commitRegions(regions)}
+                        allowMulti={false}
+                        eraseEnabled={false}
                     />
                 )}
 

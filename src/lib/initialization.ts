@@ -15,7 +15,8 @@ export async function isInitialized(): Promise<boolean> {
 
 /** 初始化链接的完整地址；外部访问地址不同时（反向代理、局域网 IP）需替换主机部分 */
 export function setupLinkFor(token: string): string {
-    const base = (process.env.NEXTAUTH_URL || `http://localhost:${process.env.PORT || 3100}`).replace(/\/+$/, "");
+    // 生产/桌面版通过 PORT 指定端口；本地 npm run dev 默认 3101
+    const base = (process.env.NEXTAUTH_URL || `http://localhost:${process.env.PORT || 3101}`).replace(/\/+$/, "");
     return `${base}/initialize?token=${encodeURIComponent(token)}`;
 }
 

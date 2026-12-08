@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 
 const MOCK_OPENCLAW_PORT = 8080;
-const WRONG_NOTEBOOK_PORT = 3100;
+const WRONG_NOTEBOOK_PORT = 3101;
 const API_KEY = 'test-api-key-12345';
 
 const mockImage = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
@@ -132,7 +132,7 @@ fs.writeFileSync(testFilePath, testScript);
 console.log(`Test script created: ${testFilePath}`);
 
 console.log('\nNow please:');
-console.log('1. 确保 wrong-notebook 服务运行在端口 3100');
+console.log('1. 确保 wrong-notebook 服务运行在端口 3101');
 console.log('2. 在 .env 文件中添加以下配置:');
 console.log(`   OPENCLAW_API_URL=http://localhost:${MOCK_OPENCLAW_PORT}`);
 console.log(`   OPENCLAW_INTEGRATION_API_KEY=${API_KEY}`);
